@@ -1,0 +1,5 @@
+[
+  {"document_id":"python-faq","title":"Python Frequently Asked Questions","source_url":"https://docs.python.org/3/faq/","license":"Python Software Foundation License","redistributable":true},
+  {"document_id":"http-rfc","title":"HTTP Semantics RFC 9110","source_url":"https://www.rfc-editor.org/rfc/rfc9110","license":"IETF Trust Legal Provisions","redistributable":true},
+  {"document_id":"ragas-docs","title":"Ragas Documentation","source_url":"https://docs.ragas.io/en/stable/","license":"Apache-2.0","redistributable":true}
+]

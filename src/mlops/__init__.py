@@ -3,9 +3,4 @@
 from .experiment_tracker import ExperimentTracker, ExperimentRun
 from .visualization import DashboardGenerator, PlotGenerator
 
-__all__ = [
-    "ExperimentTracker",
-    "ExperimentRun",
-    "DashboardGenerator",
-    "PlotGenerator"
-]
+__all__ = ["ExperimentTracker", "ExperimentRun", "DashboardGenerator", "PlotGenerator"]

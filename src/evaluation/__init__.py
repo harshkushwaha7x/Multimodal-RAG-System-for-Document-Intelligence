@@ -14,5 +14,5 @@ __all__ = [
     "RAGBenchmark",
     "BenchmarkResult",
     "load_ragas_dataset",
-    "evaluate_ragas"
+    "evaluate_ragas",
 ]

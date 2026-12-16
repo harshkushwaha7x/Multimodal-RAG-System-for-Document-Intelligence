@@ -3,6 +3,7 @@
 Uses the real RAGAS evaluator when installed; offline lexical fallbacks retain
 the same report fields for CI and air-gapped deployments.
 """
+
 from pathlib import Path
 from typing import Dict, List
 import json
@@ -25,14 +26,27 @@ def evaluate_ragas(samples: List[Dict], pipeline=None) -> Dict[str, float]:
             from datasets import Dataset
             from ragas import evaluate
             from ragas.metrics import context_precision, context_recall, faithfulness
+
             rows = []
             for item in samples:
                 response = pipeline.query(item["question"])
-                rows.append({"question": item["question"], "answer": response.answer,
-                             "contexts": [c.text_snippet for c in response.citations],
-                             "ground_truth": item["ground_truth"]})
-            result = evaluate(Dataset.from_list(rows), metrics=[context_precision, context_recall, faithfulness])
-            return {"evaluation_type": "official_ragas", "context_precision": float(result["context_precision"]), "context_recall": float(result["context_recall"]), "faithfulness": float(result["faithfulness"])}
+                rows.append(
+                    {
+                        "question": item["question"],
+                        "answer": response.answer,
+                        "contexts": [c.text or c.text_snippet for c in response.citations],
+                        "ground_truth": item["ground_truth"],
+                    }
+                )
+            result = evaluate(
+                Dataset.from_list(rows), metrics=[context_precision, context_recall, faithfulness]
+            )
+            return {
+                "evaluation_type": "official_ragas",
+                "context_precision": float(result["context_precision"]),
+                "context_recall": float(result["context_recall"]),
+                "faithfulness": float(result["faithfulness"]),
+            }
         except (ImportError, KeyError, TypeError):
             pass
     scores = {"context_precision": [], "context_recall": [], "faithfulness": []}
@@ -45,7 +59,21 @@ def evaluate_ragas(samples: List[Dict], pipeline=None) -> Dict[str, float]:
         scores["context_precision"].append(len(ctx & truth) / len(ctx) if ctx else 0.0)
         scores["context_recall"].append(len(ctx & truth) / len(truth) if truth else 0.0)
         scores["faithfulness"].append(len(ans & ctx) / len(ans) if ans else 0.0)
-    return {"evaluation_type": "offline_proxy",
-            "context_precision": sum(scores["context_precision"]) / len(scores["context_precision"]) if scores["context_precision"] else 0.0,
-            "context_recall": sum(scores["context_recall"]) / len(scores["context_recall"]) if scores["context_recall"] else 0.0,
-            "faithfulness": sum(scores["faithfulness"]) / len(scores["faithfulness"]) if scores["faithfulness"] else 0.0}
+    return {
+        "evaluation_type": "offline_proxy",
+        "context_precision": (
+            sum(scores["context_precision"]) / len(scores["context_precision"])
+            if scores["context_precision"]
+            else 0.0
+        ),
+        "context_recall": (
+            sum(scores["context_recall"]) / len(scores["context_recall"])
+            if scores["context_recall"]
+            else 0.0
+        ),
+        "faithfulness": (
+            sum(scores["faithfulness"]) / len(scores["faithfulness"])
+            if scores["faithfulness"]
+            else 0.0
+        ),
+    }

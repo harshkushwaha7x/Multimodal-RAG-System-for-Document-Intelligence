@@ -1,4 +1,5 @@
 """Small production smoke/load test."""
+
 import argparse
 import asyncio
 import logging
@@ -11,9 +12,7 @@ import httpx
 logger = logging.getLogger(__name__)
 
 
-async def main(
-    url, requests_count, concurrency, auth_token=None, warmup=2, query_file=None
-):
+async def main(url, requests_count, concurrency, auth_token=None, warmup=2, query_file=None):
     semaphore = asyncio.Semaphore(concurrency)
     latencies, errors = [], 0
     headers = {"Authorization": f"Bearer {auth_token}"} if auth_token else {}
@@ -40,17 +39,17 @@ async def main(
                         if questions
                         else f"What is document {index}?"
                     )
-                    response = await client.post(
-                        url, json={"question": question}, headers=headers
-                    )
+                    response = await client.post(url, json={"question": question}, headers=headers)
                     response.raise_for_status()
                     latencies.append((time.perf_counter() - started) * 1000)
                 except Exception as exc:
                     logger.debug("Load-test request failed: %s", exc)
                     errors += 1
+
         await asyncio.gather(*(one(i) for i in range(requests_count)))
 
     ordered = sorted(latencies)
+
     def percentile(percent):
         if not ordered:
             return 0
@@ -81,4 +80,8 @@ if __name__ == "__main__":
     parser.add_argument("--warmup", type=int, default=2)
     parser.add_argument("--query-file")
     args = parser.parse_args()
-    asyncio.run(main(args.url, args.requests, args.concurrency, args.auth_token, args.warmup, args.query_file))
+    asyncio.run(
+        main(
+            args.url, args.requests, args.concurrency, args.auth_token, args.warmup, args.query_file
+        )
+    )
