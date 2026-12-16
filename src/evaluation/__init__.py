@@ -3,6 +3,7 @@
 from .metrics import RetrievalMetrics, GenerationMetrics, MetricResult
 from .hallucination_detector import HallucinationDetector, HallucinationResult
 from .benchmarking import RAGBenchmark, BenchmarkResult
+from .ragas_evaluation import load_ragas_dataset, evaluate_ragas
 
 __all__ = [
     "RetrievalMetrics",
@@ -11,5 +12,7 @@ __all__ = [
     "HallucinationDetector",
     "HallucinationResult",
     "RAGBenchmark",
-    "BenchmarkResult"
+    "BenchmarkResult",
+    "load_ragas_dataset",
+    "evaluate_ragas"
 ]

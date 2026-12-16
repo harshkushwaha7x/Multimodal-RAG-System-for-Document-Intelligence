@@ -342,6 +342,31 @@ class RAGBenchmark(LoggerMixin):
             "alpha": alpha
         }
 
+    def benchmark_retrievers(self, queries: List[Dict], retrievers: Dict[str, object], top_k: int = 5) -> Dict[str, Dict]:
+        """Compare FAISS/dense, BM25, hybrid, and reranked retrieval.
+
+        ``queries`` contains ``query`` and optional ``relevant_docs`` IDs.  This
+        method measures quality and retrieval latency without invoking an LLM.
+        """
+        report = {}
+        for name, retriever in retrievers.items():
+            latencies, hits, reciprocal = [], [], []
+            for item in queries:
+                started = time.perf_counter()
+                results = retriever.retrieve(item["query"], top_k=top_k)
+                latencies.append((time.perf_counter() - started) * 1000)
+                ids = [r.document.id for r in results]
+                relevant = set(item.get("relevant_docs", []))
+                hit_positions = [i + 1 for i, doc_id in enumerate(ids) if doc_id in relevant]
+                hits.append(1.0 if hit_positions else 0.0)
+                reciprocal.append(1.0 / min(hit_positions) if hit_positions else 0.0)
+            report[name] = {"recall_at_k": float(np.mean(hits)) if hits else 0.0,
+                            "mrr_at_k": float(np.mean(reciprocal)) if reciprocal else 0.0,
+                            "mean_latency_ms": float(np.mean(latencies)) if latencies else 0.0,
+                            "p95_latency_ms": float(np.percentile(latencies, 95)) if latencies else 0.0,
+                            "num_queries": len(latencies)}
+        return report
+
 
 if __name__ == "__main__":
     import argparse

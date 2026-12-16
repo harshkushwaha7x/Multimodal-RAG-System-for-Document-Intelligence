@@ -1,0 +1,94 @@
+"""Agentic query workflow with retrieval, routing, and optional web search.
+
+The workflow is deliberately provider-neutral.  LangGraph is used when installed;
+the small synchronous fallback keeps local tests and offline deployments usable.
+"""
+from typing import Any, Dict, List, Optional, TypedDict
+import os
+import requests
+
+
+class WorkflowState(TypedDict, total=False):
+    question: str
+    route: str
+    retrieved: List[Any]
+    web_results: List[Dict[str, str]]
+    answer: str
+    trace_id: str
+
+
+def web_search(query: str, max_results: int = 5) -> List[Dict[str, str]]:
+    """Search the web through DuckDuckGo's public endpoint (no key required)."""
+    if os.getenv("RAG_ENABLE_WEB_SEARCH", "true").lower() in {"0", "false", "no"}:
+        return []
+    try:
+        response = requests.get(
+            "https://api.duckduckgo.com/", params={"q": query, "format": "json"},
+            timeout=float(os.getenv("WEB_SEARCH_TIMEOUT_SECONDS", "4")),
+        )
+        response.raise_for_status()
+        data = response.json()
+        rows = []
+        for item in data.get("RelatedTopics", []):
+            if isinstance(item, dict) and item.get("Text"):
+                rows.append({"title": item.get("Text", ""), "url": item.get("FirstURL", "")})
+            if len(rows) >= max_results:
+                break
+        return rows
+    except Exception:
+        return []
+
+
+class AgenticRAGWorkflow:
+    """Routes document questions to retrieval and current/open questions to web search."""
+    def __init__(self, retriever=None, answer_fn=None, enable_web_search: bool = True):
+        self.retriever = retriever
+        self.answer_fn = answer_fn
+        self.enable_web_search = enable_web_search
+        self.graph = self._build_graph()
+
+    def _route(self, state: WorkflowState) -> WorkflowState:
+        q = state["question"].lower()
+        current = ("latest", "today", "current", "news", "recent", "price", "weather")
+        state["route"] = "web" if self.enable_web_search and any(x in q for x in current) else "documents"
+        return state
+
+    def _retrieve(self, state: WorkflowState) -> WorkflowState:
+        state["retrieved"] = self.retriever.retrieve(state["question"]) if self.retriever else []
+        return state
+
+    def _search(self, state: WorkflowState) -> WorkflowState:
+        state["web_results"] = web_search(state["question"])
+        return state
+
+    def _answer(self, state: WorkflowState) -> WorkflowState:
+        if self.answer_fn:
+            state["answer"] = self.answer_fn(state)
+        else:
+            docs = [getattr(x, "document", x).text for x in state.get("retrieved", [])]
+            web = [x["title"] for x in state.get("web_results", [])]
+            state["answer"] = "\n".join(docs + web) or "I don't have enough information to answer this question."
+        return state
+
+    def _build_graph(self):
+        try:
+            from langgraph.graph import END, StateGraph
+            graph = StateGraph(WorkflowState)
+            graph.add_node("route", self._route)
+            graph.add_node("retrieve", self._retrieve)
+            graph.add_node("web_search", self._search)
+            graph.add_node("answer", self._answer)
+            graph.set_entry_point("route")
+            graph.add_conditional_edges("route", lambda s: s["route"], {"documents": "retrieve", "web": "web_search"})
+            graph.add_edge("retrieve", "answer"); graph.add_edge("web_search", "answer"); graph.add_edge("answer", END)
+            return graph.compile()
+        except ImportError:
+            return None
+
+    def invoke(self, question: str) -> WorkflowState:
+        state: WorkflowState = {"question": question}
+        if self.graph:
+            return self.graph.invoke(state)
+        state = self._route(state)
+        state = self._retrieve(state) if state["route"] == "documents" else self._search(state)
+        return self._answer(state)

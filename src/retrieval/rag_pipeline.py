@@ -9,6 +9,7 @@ import time
 
 from .hybrid_search import HybridRetriever, SearchResult
 from ..utils import get_logger, get_config, LoggerMixin
+from ..mlops.langsmith_tracing import instrument
 
 logger = get_logger(__name__)
 config = get_config()
@@ -458,6 +459,7 @@ class RAGPipeline(LoggerMixin):
             )
             return response.strip()
     
+    @instrument
     def query(
         self,
         question: str,
@@ -547,6 +549,26 @@ class RAGPipeline(LoggerMixin):
         """
         response = self.query(question, include_citations=False)
         return response.answer
+
+    def build_agentic_workflow(self, enable_web_search: bool = True):
+        """Create the LangGraph workflow using this pipeline's retriever/generator."""
+        from .agentic_workflow import AgenticRAGWorkflow
+
+        def answer_state(state):
+            if state.get("route") == "documents":
+                response = self.query(state["question"])
+                state["answer"] = response.answer
+                state["retrieved"] = state.get("retrieved", []) or response.citations
+            else:
+                context = "\n".join(x.get("title", "") for x in state.get("web_results", []))
+                state["answer"] = context or "I don't have enough information to answer this question."
+            return state["answer"]
+
+        return AgenticRAGWorkflow(self.retriever, answer_fn=answer_state, enable_web_search=enable_web_search)
+
+    def query_agentic(self, question: str, enable_web_search: bool = True):
+        """Run the routed workflow and return its state for observability."""
+        return self.build_agentic_workflow(enable_web_search).invoke(question)
 
 
 if __name__ == "__main__":

@@ -11,6 +11,9 @@ import tempfile
 import shutil
 from pathlib import Path
 import asyncio
+import time
+from collections import deque
+from src.mlops.langsmith_tracing import instrument
 
 # Add parent to path
 import sys
@@ -43,6 +46,7 @@ app.add_middleware(
 vector_store: Optional[FAISSVectorStore] = None
 rag_pipeline: Optional[RAGPipeline] = None
 embedder: Optional[CustomEmbedder] = None
+_latencies = deque(maxlen=1000)
 
 
 # Request/Response models
@@ -56,6 +60,14 @@ class QueryResponse(BaseModel):
     answer: str
     sources: List[dict]
     latency_ms: float
+    trace_id: Optional[str] = None
+
+
+class AgenticQueryResponse(BaseModel):
+    question: str
+    route: str
+    answer: str
+    web_results: List[dict] = []
 
 
 class IngestRequest(BaseModel):
@@ -73,11 +85,25 @@ class HealthResponse(BaseModel):
     version: str
 
 
+class MetricsResponse(BaseModel):
+    requests: int
+    p50_latency_ms: float
+    p95_latency_ms: float
+    max_latency_ms: float
+
+
 # Endpoints
 @app.get("/health", response_model=HealthResponse)
 async def health_check():
     """Health check endpoint."""
     return HealthResponse(status="healthy", version="1.0.0")
+
+
+@app.get("/metrics", response_model=MetricsResponse)
+async def metrics():
+    values = sorted(_latencies)
+    percentile = lambda p: values[min(len(values) - 1, int(len(values) * p / 100))] if values else 0.0
+    return MetricsResponse(requests=len(values), p50_latency_ms=percentile(50), p95_latency_ms=percentile(95), max_latency_ms=max(values) if values else 0.0)
 
 
 @app.get("/status", response_model=StatusResponse)
@@ -260,6 +286,7 @@ async def query(request: QueryRequest):
         response = rag_pipeline.query(request.question, top_k=request.top_k)
         
         latency = (time.time() - start) * 1000
+        _latencies.append(latency)
         
         # Use citations (correct attribute) instead of sources
         sources = []
@@ -280,6 +307,20 @@ async def query(request: QueryRequest):
     except Exception as e:
         logger.error(f"Query error: {e}")
         raise HTTPException(status_code=500, detail=str(e))
+
+
+@app.post("/query/agentic", response_model=AgenticQueryResponse)
+async def agentic_query(request: QueryRequest):
+    """Route a question through the LangGraph document/web workflow."""
+    if rag_pipeline is None:
+        raise HTTPException(status_code=400, detail="System not initialized")
+    try:
+        state = rag_pipeline.query_agentic(request.question)
+        return AgenticQueryResponse(question=request.question, route=state.get("route", "documents"),
+                                    answer=state.get("answer", ""), web_results=state.get("web_results", []))
+    except Exception as exc:
+        logger.error(f"Agentic query error: {exc}")
+        raise HTTPException(status_code=500, detail=str(exc))
 
 
 @app.delete("/documents")

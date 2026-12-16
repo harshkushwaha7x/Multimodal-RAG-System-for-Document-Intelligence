@@ -16,6 +16,9 @@ services:
       - ENVIRONMENT=production
       - LOG_LEVEL=INFO
       - CUDA_VISIBLE_DEVICES=0
+      - LANGCHAIN_TRACING_V2=${LANGCHAIN_TRACING_V2:-false}
+      - LANGCHAIN_API_KEY=${LANGCHAIN_API_KEY:-}
+      - LANGCHAIN_PROJECT=${LANGCHAIN_PROJECT:-multimodal-rag-production}
     deploy:
       resources:
         reservations:

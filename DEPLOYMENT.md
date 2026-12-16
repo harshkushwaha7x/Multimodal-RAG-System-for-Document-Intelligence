@@ -212,3 +212,31 @@ journalctl -u rag-api -f
 | Configure log rotation | [ ] |
 | Set up monitoring (Prometheus/Grafana) | [ ] |
 | Configure FAISS index backup | [ ] |
+# Production verification
+
+The container now starts the FastAPI service with two Uvicorn workers. Deploy it
+with `docker compose up --build -d`, initialize and ingest through `/initialize`
+and `/ingest/upload`, then verify `/health`, `/status`, and `/metrics`.
+
+Measure concurrency from a separate shell with:
+
+```bash
+python scripts/load_test.py --requests 100 --concurrency 10
+```
+
+The load test reports success count, error count, mean, P50, and P95 response
+latency. Kubernetes uses two replicas; set `LANGCHAIN_TRACING_V2=true`,
+`LANGCHAIN_API_KEY`, and `LANGCHAIN_PROJECT` to enable LangSmith traces. Web
+search can be disabled with `RAG_ENABLE_WEB_SEARCH=false`.
+
+## Evaluation and retrieval benchmark
+
+`data/evaluation/ragas_dataset.json` is the versioned evaluation set. Run the
+RAGAS evaluator from Python using `load_ragas_dataset()` and
+`evaluate_ragas()`; with RAGAS installed it reports Context Precision, Context
+Recall, and Faithfulness through the official evaluator, and otherwise provides
+an offline-compatible report with the same field names.
+
+`RAGBenchmark.benchmark_retrievers()` accepts named FAISS/dense, BM25, hybrid,
+and reranked retrievers and reports Recall@K, MRR@K, mean latency, and P95
+latency for each configuration.

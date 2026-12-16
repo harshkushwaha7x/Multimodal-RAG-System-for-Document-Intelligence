@@ -1,0 +1,5 @@
+[
+  {"question": "What is retrieval augmented generation?", "ground_truth": "Retrieval augmented generation retrieves relevant external context before generating an answer.", "contexts": ["RAG retrieves relevant external context before generation."], "answer": "RAG retrieves relevant external context before generating an answer."},
+  {"question": "What does BM25 provide?", "ground_truth": "BM25 provides sparse lexical retrieval based on term matching.", "contexts": ["BM25 is a sparse lexical retrieval algorithm based on term matching."], "answer": "BM25 provides sparse lexical retrieval based on term matching."},
+  {"question": "Why use reranking?", "ground_truth": "Reranking improves precision by rescoring initial retrieval candidates.", "contexts": ["A cross encoder reranks initial candidates to improve precision."], "answer": "Reranking improves precision by rescoring initial candidates."}
+]

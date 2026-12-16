@@ -52,7 +52,7 @@ HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \
     CMD python3 -c "from src import __version__; print(__version__)" || exit 1
 
 # Default command
-CMD ["python3", "-m", "src.main", "--help"]
+CMD ["uvicorn", "src.api.server:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "2"]
 
 # Expose port for API (if used)
 EXPOSE 8000
