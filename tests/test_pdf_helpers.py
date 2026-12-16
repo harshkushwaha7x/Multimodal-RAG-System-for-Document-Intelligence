@@ -1,6 +1,5 @@
 from pathlib import Path
 
-import pandas as pd
 
 from src.preprocessing.pdf_parser import TableExtractor
 from src.preprocessing.ingestion import validate_upload
@@ -12,7 +11,7 @@ def test_pdfplumber_table_mapping_preserves_page_numbers(monkeypatch, tmp_path):
             self.number = number
 
         def extract_tables(self):
-            return [[['header', 'value'], [str(self.number), 'ok']]]
+            return [[["header", "value"], [str(self.number), "ok"]]]
 
     class FakePdf:
         pages = [FakePage(1), FakePage(2)]

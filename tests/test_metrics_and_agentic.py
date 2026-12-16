@@ -46,7 +46,9 @@ def test_agentic_web_route_uses_content_and_skips_documents(monkeypatch):
     monkeypatch.setattr(
         workflow_module,
         "web_search",
-        lambda query: [{"title": "Source", "url": "https://example.test", "content": "Actual evidence"}],
+        lambda query: [
+            {"title": "Source", "url": "https://example.test", "content": "Actual evidence"}
+        ],
     )
     retriever = Retriever()
     state = AgenticRAGWorkflow(retriever=retriever, enable_web_search=True).invoke(
@@ -55,3 +57,13 @@ def test_agentic_web_route_uses_content_and_skips_documents(monkeypatch):
     assert state["route"] == "web"
     assert retriever.calls == 0
     assert "Actual evidence" in state["answer"]
+
+
+def test_document_default_routing_does_not_use_keyword_web_heuristics():
+    class Retriever:
+        def retrieve(self, query):
+            return []
+
+    workflow = AgenticRAGWorkflow(retriever=Retriever())
+    assert workflow.invoke("Who is the author of this report?")["route"] == "documents"
+    assert workflow.invoke("What is the price stated in the contract?")["route"] == "documents"

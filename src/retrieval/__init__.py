@@ -21,6 +21,5 @@ __all__ = [
     "get_reranker",
     "AgenticRAGWorkflow",
     "WorkflowState",
-    "web_search"
+    "web_search",
 ]
-

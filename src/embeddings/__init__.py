@@ -10,5 +10,5 @@ __all__ = [
     "EmbeddingFineTuner",
     "TrainingConfig",
     "DimensionalityReducer",
-    "PCAReducer"
+    "PCAReducer",
 ]
