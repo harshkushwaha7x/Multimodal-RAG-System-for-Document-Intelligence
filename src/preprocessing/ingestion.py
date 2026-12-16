@@ -2,6 +2,8 @@
 
 import hashlib
 from pathlib import Path
+import shutil
+from typing import Dict, List, Optional
 
 
 def make_chunk_id(document_id: str, page: int, content_type: str, index: int, text: str) -> str:
@@ -120,3 +122,78 @@ def _needs_ocr(text: str) -> bool:
     """Select only pages whose native extraction is too weak to trust."""
     normalized = " ".join(text.split())
     return len(normalized) < 40 or _text_quality(normalized) < 25
+
+
+def extract_visual_assets(
+    path: Path,
+    filename: str,
+    document_id: str,
+    render_pages: bool = True,
+    dpi: int = 150,
+    output_dir: Optional[Path] = None,
+) -> List[Dict]:
+    """
+    Extract persistent visual assets (standalone images, embedded figures, and
+    rendered PDF pages) for visual embedding and page-level visual citations.
+    """
+    from .cv_pipeline import CVPipeline
+    from .pdf_parser import ImageExtractor
+
+    asset_dir = Path(output_dir or (Path("artifacts") / "images" / document_id))
+    asset_dir.mkdir(parents=True, exist_ok=True)
+    assets: List[Dict] = []
+
+    suffix = path.suffix.lower()
+    if suffix in {".png", ".jpg", ".jpeg", ".tif", ".tiff"}:
+        dest = asset_dir / Path(filename).name
+        if path.resolve() != dest.resolve():
+            shutil.copy2(path, dest)
+        ocr_text = ""
+        try:
+            ocr_text = CVPipeline().process_image(dest).text
+        except Exception:
+            ocr_text = ""
+        assets.append(
+            {
+                "image_path": str(dest),
+                "page_image_path": str(dest),
+                "page_number": 1,
+                "content_type": "image",
+                "source_file": filename,
+                "document_id": document_id,
+                "text": ocr_text or f"Uploaded image {filename}",
+            }
+        )
+        return assets
+
+    try:
+        extractor = ImageExtractor(output_dir=asset_dir, generate_captions=False)
+        for img in extractor.extract_images(path):
+            assets.append(
+                {
+                    "image_path": img["path"],
+                    "page_image_path": img["path"],
+                    "page_number": img["page"],
+                    "content_type": "image",
+                    "source_file": filename,
+                    "document_id": document_id,
+                    "text": extractor.image_to_text(img),
+                }
+            )
+        if render_pages:
+            for page_img in extractor.render_pages(path, dpi=dpi):
+                assets.append(
+                    {
+                        "image_path": page_img["path"],
+                        "page_image_path": page_img["path"],
+                        "page_number": page_img["page"],
+                        "content_type": "page_image",
+                        "source_file": filename,
+                        "document_id": document_id,
+                        "text": f"Rendered page {page_img['page']} of {filename}",
+                    }
+                )
+    except Exception:
+        pass
+
+    return assets

@@ -33,22 +33,26 @@ class QueryExpander(LoggerMixin):
             self._load_wordnet()
 
     def _load_wordnet(self):
-        """Load WordNet for synonym expansion."""
+        """Load WordNet for synonym expansion if corpus is locally readable."""
         try:
             import nltk
+            from nltk.corpus import wordnet
 
             try:
-                from nltk.corpus import wordnet
-
+                wordnet.ensure_loaded()
                 self.wordnet = wordnet
                 self.logger.debug("WordNet loaded")
-            except LookupError:
-                nltk.download("wordnet", quiet=True)
-                from nltk.corpus import wordnet
-
-                self.wordnet = wordnet
-        except ImportError:
-            self.logger.warning("NLTK not available for synonyms")
+            except (LookupError, OSError):
+                try:
+                    nltk.download("wordnet", quiet=True)
+                    wordnet.ensure_loaded()
+                    self.wordnet = wordnet
+                except Exception as exc:
+                    self.logger.warning(f"WordNet corpus unavailable ({exc}), skipping synonyms")
+                    self.wordnet = None
+        except Exception as exc:
+            self.logger.warning(f"NLTK not available for synonyms: {exc}")
+            self.wordnet = None
 
     def expand(self, query: str, num_expansions: int = 3) -> List[str]:
         """
@@ -94,24 +98,27 @@ class QueryExpander(LoggerMixin):
         if not self.wordnet:
             return query
 
-        words = query.lower().split()
-        expanded_words = []
+        try:
+            words = query.lower().split()
+            expanded_words = []
 
-        for word in words:
-            synsets = self.wordnet.synsets(word)
-            if synsets:
-                # Get first synonym that's different
-                for syn in synsets[0].lemmas()[:2]:
-                    synonym = syn.name().replace("_", " ")
-                    if synonym.lower() != word.lower():
-                        expanded_words.append(synonym)
-                        break
+            for word in words:
+                synsets = self.wordnet.synsets(word)
+                if synsets:
+                    # Get first synonym that's different
+                    for syn in synsets[0].lemmas()[:2]:
+                        synonym = syn.name().replace("_", " ")
+                        if synonym.lower() != word.lower():
+                            expanded_words.append(synonym)
+                            break
+                    else:
+                        expanded_words.append(word)
                 else:
                     expanded_words.append(word)
-            else:
-                expanded_words.append(word)
 
-        return " ".join(expanded_words)
+            return " ".join(expanded_words)
+        except Exception:
+            return query
 
     def _extract_keywords(self, query: str) -> List[str]:
         """Extract key terms from query."""
@@ -198,9 +205,22 @@ class HyDEExpander(LoggerMixin):
     Generates a hypothetical answer to use for retrieval.
     """
 
-    def __init__(self):
+    def __init__(self, llm_provider=None):
         """Initialize HyDE expander."""
-        pass
+        self.llm_provider = llm_provider
+        self._ollama_available: Optional[bool] = None
+
+    def _check_ollama(self) -> bool:
+        if self._ollama_available is not None:
+            return self._ollama_available
+        try:
+            import requests
+
+            resp = requests.get("http://localhost:11434/api/tags", timeout=0.5)
+            self._ollama_available = resp.status_code == 200
+        except Exception:
+            self._ollama_available = False
+        return self._ollama_available
 
     def generate_hypothetical(self, query: str) -> Optional[str]:
         """
@@ -212,6 +232,18 @@ class HyDEExpander(LoggerMixin):
         Returns:
             Hypothetical document text
         """
+        if self.llm_provider is not None:
+            try:
+                return self.llm_provider.generate(
+                    f"Write a short paragraph that directly answers this question:\nQuestion: {query}\nAnswer:"
+                ).text
+            except Exception as exc:
+                self.logger.debug(f"Provider HyDE expansion failed: {exc}")
+                return None
+
+        if not self._check_ollama():
+            return None
+
         try:
             import requests
 

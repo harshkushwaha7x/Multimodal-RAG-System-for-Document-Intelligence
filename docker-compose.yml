@@ -10,10 +10,20 @@ services:
       - ./artifacts:/app/artifacts
       - ./logs:/app/logs
       - ./configs:/app/configs
+    ports:
+      - "8000:8000"
     environment:
       - ENVIRONMENT=production
       - LOG_LEVEL=INFO
+      - DEVICE=${DEVICE:-cuda}
       - CUDA_VISIBLE_DEVICES=0
+      - VECTOR_STORE_BACKEND=postgres
+      - POSTGRES_HOST=postgres
+      - POSTGRES_PORT=5432
+      - POSTGRES_USER=${POSTGRES_USER:-rag_user}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be provided}
+      - POSTGRES_DB=${POSTGRES_DB:-rag_db}
+      - MLFLOW_TRACKING_URI=http://mlflow:5000
       - LANGCHAIN_TRACING_V2=${LANGCHAIN_TRACING_V2:-false}
       - LANGCHAIN_API_KEY=${LANGCHAIN_API_KEY:-}
       - LANGCHAIN_PROJECT=${LANGCHAIN_PROJECT:-multimodal-rag-production}
@@ -23,6 +33,10 @@ services:
       - AUTH_ENABLED=true
       - JWT_SECRET_KEY=${JWT_SECRET_KEY:?JWT_SECRET_KEY must be provided}
       - ADMIN_API_KEY=${ADMIN_API_KEY:?ADMIN_API_KEY must be provided}
+      - LLM_PROVIDER=${LLM_PROVIDER:-}
+      - GROQ_API_KEY=${GROQ_API_KEY:-}
+      - OPENROUTER_API_KEY=${OPENROUTER_API_KEY:-}
+      - OPENAI_API_KEY=${OPENAI_API_KEY:-}
     deploy:
       resources:
         reservations:
@@ -30,9 +44,35 @@ services:
             - driver: nvidia
               count: 1
               capabilities: [ gpu ]
+    healthcheck:
+      test: [ "CMD-SHELL", "python3 -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=5)\"" ]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
     depends_on:
-      - postgres
-      - redis
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - rag-network
+    restart: unless-stopped
+
+  # Gradio Web UI (communicates with FastAPI over HTTP)
+  rag-web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: multimodal-rag-web
+    command: ["python3", "-m", "src.web.app"]
+    ports:
+      - "7860:7860"
+    environment:
+      - RAG_API_URL=http://rag-app:8000
+    depends_on:
+      rag-app:
+        condition: service_healthy
     networks:
       - rag-network
     restart: unless-stopped

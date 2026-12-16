@@ -79,24 +79,29 @@ class TextChunker(LoggerMixin):
         self._init_tokenizer()
 
     def _init_tokenizer(self):
-        """Initialize NLTK or spaCy for sentence tokenization."""
+        """Initialize NLTK or regex fallback for sentence tokenization."""
         try:
             import nltk
 
             try:
                 nltk.data.find("tokenizers/punkt")
-            except LookupError:
+            except (LookupError, OSError):
                 self.logger.info("Downloading NLTK punkt tokenizer...")
-                nltk.download("punkt", quiet=True)
+                try:
+                    nltk.download("punkt", quiet=True)
+                except Exception:
+                    pass
 
             from nltk.tokenize import sent_tokenize
 
+            # Verify punkt can actually be opened before committing to NLTK.
+            sent_tokenize("Test sentence.")
             self.sent_tokenize = sent_tokenize
             self.tokenizer_type = "nltk"
             self.logger.debug("Using NLTK for sentence tokenization")
 
-        except ImportError:
-            self.logger.warning("NLTK not available, using regex fallback")
+        except Exception as exc:
+            self.logger.warning(f"NLTK punkt unavailable ({exc}), using regex fallback")
             self.sent_tokenize = self._regex_sent_tokenize
             self.tokenizer_type = "regex"
 
@@ -448,6 +453,240 @@ class SemanticChunker(LoggerMixin):
             f"Created {len(final_chunks)} semantic chunks from {len(initial_chunks)} initial chunks"
         )
         return final_chunks
+
+
+class StructureAwareChunker(TextChunker):
+    """
+    Structure-, table-, and metadata-aware chunker with parent-child links.
+
+    Features:
+    - Detects Markdown, numbered, and uppercase section headings
+    - Preserves pipe-delimited tables intact (splitting only on row boundaries with headers)
+    - Emits parent_id, parent_section, section, and content_type metadata on every child chunk
+    """
+
+    _MD_HEADING_RE = re.compile(r"^(#{1,6})\s+(.+?)\s*$")
+    _NUM_HEADING_RE = re.compile(r"^(\d+(?:\.\d+)*)[.)]\s+([A-Z][^\n]{2,80})$")
+    _CAPS_HEADING_RE = re.compile(r"^[A-Z][A-Z0-9\s,&/-]{3,60}:?$")
+    _TABLE_ROW_RE = re.compile(r"^\s*\|.+\|\s*$")
+
+    def __init__(
+        self,
+        chunk_size: int = None,
+        chunk_overlap: int = None,
+        min_chunk_size: int = None,
+        max_chunk_size: int = None,
+        include_parent_text: bool = True,
+    ):
+        super().__init__(
+            chunk_size=chunk_size,
+            chunk_overlap=chunk_overlap,
+            min_chunk_size=min_chunk_size,
+            max_chunk_size=max_chunk_size,
+        )
+        self.include_parent_text = include_parent_text
+
+    @classmethod
+    def _parse_heading(cls, line: str) -> Optional[tuple[int, str]]:
+        stripped = line.strip()
+        if not stripped or cls._TABLE_ROW_RE.match(stripped):
+            return None
+        md = cls._MD_HEADING_RE.match(stripped)
+        if md:
+            return len(md.group(1)), md.group(2).strip()
+        num = cls._NUM_HEADING_RE.match(stripped)
+        if num:
+            level = min(num.group(1).count(".") + 1, 4)
+            return level, num.group(2).strip()
+        if cls._CAPS_HEADING_RE.match(stripped) and len(stripped.split()) <= 8:
+            return 1, stripped.rstrip(":")
+        return None
+
+    def _chunk_table_block(
+        self,
+        table_lines: List[str],
+        base_meta: Dict,
+        start_char: int,
+        start_index: int,
+    ) -> List[Chunk]:
+        """Keep tables intact when possible; split only at row boundaries with repeated headers."""
+        full_table = "\n".join(table_lines).strip()
+        if not full_table:
+            return []
+
+        if self.length_function(full_table) <= self.max_chunk_size:
+            return [
+                Chunk(
+                    chunk_id=self._generate_chunk_id(full_table, start_index),
+                    text=full_table,
+                    start_char=start_char,
+                    end_char=start_char + len(full_table),
+                    metadata={
+                        **base_meta,
+                        "content_type": "table",
+                        "chunk_index": start_index,
+                    },
+                )
+            ]
+
+        header_lines = table_lines[:2] if len(table_lines) >= 2 else table_lines[:1]
+        data_lines = table_lines[len(header_lines) :]
+        chunks: List[Chunk] = []
+        current_rows: List[str] = list(header_lines)
+        offset = start_char
+
+        for row in data_lines:
+            candidate = "\n".join([*current_rows, row])
+            if self.length_function(candidate) > self.max_chunk_size and len(current_rows) > len(
+                header_lines
+            ):
+                table_text = "\n".join(current_rows)
+                chunks.append(
+                    Chunk(
+                        chunk_id=self._generate_chunk_id(table_text, start_index + len(chunks)),
+                        text=table_text,
+                        start_char=offset,
+                        end_char=offset + len(table_text),
+                        metadata={
+                            **base_meta,
+                            "content_type": "table",
+                            "chunk_index": start_index + len(chunks),
+                        },
+                    )
+                )
+                offset += len(table_text) + 1
+                current_rows = [*header_lines, row]
+            else:
+                current_rows.append(row)
+
+        if len(current_rows) > len(header_lines) or not chunks:
+            table_text = "\n".join(current_rows)
+            chunks.append(
+                Chunk(
+                    chunk_id=self._generate_chunk_id(table_text, start_index + len(chunks)),
+                    text=table_text,
+                    start_char=offset,
+                    end_char=offset + len(table_text),
+                    metadata={
+                        **base_meta,
+                        "content_type": "table",
+                        "chunk_index": start_index + len(chunks),
+                    },
+                )
+            )
+        return chunks
+
+    def chunk(self, text: str, metadata: Optional[Dict] = None) -> List[Chunk]:
+        """Split text into structure-, table-, and parent-child-aware chunks."""
+        if not text or not text.strip():
+            return []
+
+        base_meta = dict(metadata or {})
+        default_parent = base_meta.get("parent_section") or base_meta.get("source_file", "Document")
+        heading_stack: Dict[int, str] = {0: str(default_parent)}
+        current_section = str(base_meta.get("section") or default_parent)
+
+        # Segment into sections and blocks (prose vs table)
+        blocks: List[Dict] = []
+        prose_buf: List[str] = []
+        table_buf: List[str] = []
+
+        def flush_prose():
+            joined = "\n".join(prose_buf).strip()
+            if joined:
+                parent_sec = heading_stack.get(1) or str(default_parent)
+                blocks.append(
+                    {
+                        "kind": "table" if base_meta.get("content_type") == "table" else "text",
+                        "text": joined,
+                        "section": current_section,
+                        "parent_section": parent_sec,
+                    }
+                )
+            prose_buf.clear()
+
+        def flush_table():
+            if table_buf:
+                parent_sec = heading_stack.get(1) or str(default_parent)
+                blocks.append(
+                    {
+                        "kind": "table",
+                        "lines": list(table_buf),
+                        "text": "\n".join(table_buf),
+                        "section": current_section,
+                        "parent_section": parent_sec,
+                    }
+                )
+            table_buf.clear()
+
+        for line in text.splitlines():
+            if self._TABLE_ROW_RE.match(line):
+                flush_prose()
+                table_buf.append(line)
+                continue
+
+            flush_table()
+            heading = self._parse_heading(line)
+            if heading is not None:
+                flush_prose()
+                level, title = heading
+                for existing_lvl in [k for k in heading_stack if k >= level]:
+                    del heading_stack[existing_lvl]
+                heading_stack[level] = title
+                current_section = title
+            else:
+                prose_buf.append(line)
+
+        flush_table()
+        flush_prose()
+
+        # Fallback if text contained only headings
+        if not blocks:
+            return super().chunk(text, metadata=base_meta)
+
+        # Group parent text by (parent_section, section) for parent-child retrieval
+        section_texts: Dict[tuple[str, str], List[str]] = {}
+        for blk in blocks:
+            key = (blk["parent_section"], blk["section"])
+            section_texts.setdefault(key, []).append(blk["text"])
+
+        parent_lookup: Dict[tuple[str, str], tuple[str, str]] = {}
+        doc_prefix = str(base_meta.get("document_id", "doc"))
+        for idx, (key, parts) in enumerate(section_texts.items()):
+            full_parent = "\n\n".join(parts)[:2000]
+            pid = f"{doc_prefix}_sec_{idx}_{md5(full_parent.encode('utf-8')).hexdigest()[:8]}"
+            parent_lookup[key] = (pid, full_parent)
+
+        all_chunks: List[Chunk] = []
+        cursor = 0
+        for blk in blocks:
+            sec_key = (blk["parent_section"], blk["section"])
+            parent_id, parent_text = parent_lookup[sec_key]
+            blk_meta = {
+                **base_meta,
+                "section": blk["section"],
+                "parent_section": blk["parent_section"],
+                "parent_id": parent_id,
+                "chunking_method": "structure_aware",
+            }
+            if self.include_parent_text:
+                blk_meta["parent_text"] = parent_text
+
+            if blk["kind"] == "table" and "lines" in blk:
+                child_chunks = self._chunk_table_block(
+                    blk["lines"], blk_meta, cursor, len(all_chunks)
+                )
+            else:
+                blk_meta.setdefault("content_type", base_meta.get("content_type", "text"))
+                child_chunks = super().chunk(blk["text"], metadata=blk_meta)
+                for c in child_chunks:
+                    c.metadata["chunk_index"] = len(all_chunks) + child_chunks.index(c)
+                    c.start_char += cursor
+                    c.end_char += cursor
+            all_chunks.extend(child_chunks)
+            cursor += len(blk["text"]) + 1
+
+        return all_chunks
 
 
 if __name__ == "__main__":

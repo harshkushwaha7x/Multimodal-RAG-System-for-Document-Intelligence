@@ -193,9 +193,22 @@ def cmd_evaluate(args):
 
 
 def cmd_serve(args):
-    """Start API server (placeholder)."""
-    print("API server not yet implemented.")
-    print(f"Would start on port {args.port}")
+    """Start the FastAPI server."""
+    import uvicorn
+
+    host = getattr(args, "host", "0.0.0.0")
+    port = getattr(args, "port", 8000)
+    reload_enabled = getattr(args, "reload", False)
+    workers = 1 if reload_enabled else getattr(args, "workers", 1)
+
+    logger.info(f"Starting FastAPI server on {host}:{port}")
+    uvicorn.run(
+        "src.api.server:app",
+        host=host,
+        port=port,
+        reload=reload_enabled,
+        workers=workers,
+    )
 
 
 def main():
@@ -259,7 +272,10 @@ Examples:
 
     # Serve command
     serve_parser = subparsers.add_parser("serve", help="Start API server")
+    serve_parser.add_argument("--host", default="0.0.0.0", help="Bind host")
     serve_parser.add_argument("--port", type=int, default=8000, help="Server port")
+    serve_parser.add_argument("--reload", action="store_true", help="Enable auto-reload")
+    serve_parser.add_argument("--workers", type=int, default=1, help="Number of worker processes")
     serve_parser.set_defaults(func=cmd_serve)
 
     args = parser.parse_args()

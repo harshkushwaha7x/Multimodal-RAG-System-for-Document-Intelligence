@@ -1,0 +1,11 @@
+# CPU-only override for clean reproducible runs without an NVIDIA GPU:
+#   docker compose -f docker-compose.yml -f docker-compose.cpu.yml up -d
+services:
+  rag-app:
+    environment:
+      - DEVICE=cpu
+      - CUDA_VISIBLE_DEVICES=
+    deploy:
+      resources:
+        reservations:
+          devices: []

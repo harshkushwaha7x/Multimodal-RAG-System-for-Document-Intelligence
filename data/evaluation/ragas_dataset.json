@@ -1,12 +1,3590 @@
 [
-  {"id":"dev-001","question":"What is retrieval augmented generation?","ground_truth":"Retrieval augmented generation retrieves relevant external context before generating an answer.","relevant_doc_ids":["rag-guide"],"relevant_chunk_ids":["rag-guide-001"],"expected_sources":[{"source_file":"rag-guide.pdf","page":1}],"category":"direct_factual","reference_contexts":["RAG retrieves relevant external context before generation."]},
-  {"id":"dev-002","question":"What does BM25 provide?","ground_truth":"BM25 provides sparse lexical retrieval based on term matching.","relevant_doc_ids":["retrieval-guide"],"relevant_chunk_ids":["retrieval-guide-001"],"expected_sources":[{"source_file":"retrieval.pdf","page":2}],"category":"direct_factual","reference_contexts":["BM25 is a sparse lexical retrieval algorithm based on term matching."]},
-  {"id":"dev-003","question":"Why use reranking?","ground_truth":"Reranking improves precision by rescoring initial retrieval candidates.","relevant_doc_ids":["retrieval-guide"],"relevant_chunk_ids":["retrieval-guide-002"],"expected_sources":[{"source_file":"retrieval.pdf","page":3}],"category":"direct_factual","reference_contexts":["A cross encoder reranks initial candidates to improve precision."]},
-  {"id":"dev-004","question":"Which components are combined in hybrid retrieval?","ground_truth":"Hybrid retrieval combines dense semantic retrieval with sparse lexical retrieval.","relevant_doc_ids":["retrieval-guide"],"relevant_chunk_ids":["retrieval-guide-003"],"expected_sources":[{"source_file":"retrieval.pdf","page":4}],"category":"multi_document","reference_contexts":["Hybrid retrieval combines dense and sparse search results."]},
-  {"id":"dev-005","question":"What is the total for the two table rows?","ground_truth":"The total is 150.","relevant_doc_ids":["table-sample"],"relevant_chunk_ids":["table-sample-001"],"expected_sources":[{"source_file":"table.pdf","page":1}],"category":"table","reference_contexts":["January: 100; February: 50; Total: 150."]},
-  {"id":"dev-006","question":"What text was found in the scanned page?","ground_truth":"The scanned page states that the inspection passed.","relevant_doc_ids":["scan-sample"],"relevant_chunk_ids":["scan-sample-001"],"expected_sources":[{"source_file":"scan.pdf","page":1}],"category":"scanned_document","reference_contexts":["Inspection passed."]},
-  {"id":"dev-007","question":"What does the embedded image show?","ground_truth":"The image shows a bar chart of quarterly revenue.","relevant_doc_ids":["image-sample"],"relevant_chunk_ids":["image-sample-001"],"expected_sources":[{"source_file":"image.pdf","page":2}],"category":"image_based","reference_contexts":["Image caption: a bar chart of quarterly revenue."]},
-  {"id":"dev-008","question":"What is the answer to an unsupported question?","ground_truth":"The system should state that it does not have enough information.","relevant_doc_ids":[],"relevant_chunk_ids":[],"expected_sources":[],"category":"no_answer","reference_contexts":[]},
-  {"id":"dev-009","question":"One source says 2023 and another says 2024. Which date should be used?","ground_truth":"The answer should identify the conflict and cite both sources rather than silently choosing one.","relevant_doc_ids":["conflict-a","conflict-b"],"relevant_chunk_ids":["conflict-a-001","conflict-b-001"],"expected_sources":[{"source_file":"a.pdf","page":1},{"source_file":"b.pdf","page":1}],"category":"ambiguous","reference_contexts":["Source A: 2023.","Source B: 2024."]},
-  {"id":"dev-010","question":"Summarize the findings across the executive summary and the risk table.","ground_truth":"The answer should combine evidence from both the summary and the risk table with citations.","relevant_doc_ids":["summary","risk-table"],"relevant_chunk_ids":["summary-001","risk-table-001"],"expected_sources":[{"source_file":"summary.pdf","page":1},{"source_file":"risk.pdf","page":2}],"category":"multi_document","reference_contexts":["Executive summary findings.","Risk table entries."]}
+  {
+    "id": "eval-001",
+    "question": "What was the total revenue in Q1 2024?",
+    "reference_answer": "In Q1 2024, total revenue reached 14.2M.",
+    "ground_truth": "In Q1 2024, total revenue reached 14.2M.",
+    "relevant_document_ids": [
+      "fin-2025"
+    ],
+    "relevant_doc_ids": [
+      "fin-2025"
+    ],
+    "relevant_pages": [
+      1
+    ],
+    "relevant_chunk_ids": [
+      "fin-2025-p1-text"
+    ],
+    "ground_truth_context": [
+      "In Q1 2024, total revenue reached 14.2M with operating income of 3.1M and a 21.8% operating margin. Headcount stood at 112 full-time staff. North America led cloud adoption at 62% of bookings."
+    ],
+    "reference_contexts": [
+      "In Q1 2024, total revenue reached 14.2M with operating income of 3.1M and a 21.8% operating margin. Headcount stood at 112 full-time staff. North America led cloud adoption at 62% of bookings."
+    ],
+    "expected_sources": [
+      {
+        "source_file": "annual_financial_report_2025.pdf",
+        "page": 1
+      }
+    ],
+    "category": "direct_factual",
+    "difficulty": "easy"
+  },
+  {
+    "id": "eval-002",
+    "question": "What operating margin and headcount were reported for Q1 2024?",
+    "reference_answer": "Q1 2024 reported a 21.8% operating margin and 112 full-time staff.",
+    "ground_truth": "Q1 2024 reported a 21.8% operating margin and 112 full-time staff.",
+    "relevant_document_ids": [
+      "fin-2025"
+    ],
+    "relevant_doc_ids": [
+      "fin-2025"
+    ],
+    "relevant_pages": [
+      1
+    ],
+    "relevant_chunk_ids": [
+      "fin-2025-p1-text"
+    ],
+    "ground_truth_context": [
+      "In Q1 2024, total revenue reached 14.2M with operating income of 3.1M and a 21.8% operating margin. Headcount stood at 112 full-time staff. North America led cloud adoption at 62% of bookings."
+    ],
+    "reference_contexts": [
+      "In Q1 2024, total revenue reached 14.2M with operating income of 3.1M and a 21.8% operating margin. Headcount stood at 112 full-time staff. North America led cloud adoption at 62% of bookings."
+    ],
+    "expected_sources": [
+      {
+        "source_file": "annual_financial_report_2025.pdf",
+        "page": 1
+      }
+    ],
+    "category": "direct_factual",
+    "difficulty": "medium"
+  },
+  {
+    "id": "eval-003",
+    "question": "What business highlight was noted for Q1 2024?",
+    "reference_answer": "North America led cloud adoption at 62% of bookings.",
+    "ground_truth": "North America led cloud adoption at 62% of bookings.",
+    "relevant_document_ids": [
+      "fin-2025"
+    ],
+    "relevant_doc_ids": [
+      "fin-2025"
+    ],
+    "relevant_pages": [
+      1
+    ],
+    "relevant_chunk_ids": [
+      "fin-2025-p1-text"
+    ],
+    "ground_truth_context": [
+      "In Q1 2024, total revenue reached 14.2M with operating income of 3.1M and a 21.8% operating margin. Headcount stood at 112 full-time staff. North America led cloud adoption at 62% of bookings."
+    ],
+    "reference_contexts": [
+      "In Q1 2024, total revenue reached 14.2M with operating income of 3.1M and a 21.8% operating margin. Headcount stood at 112 full-time staff. North America led cloud adoption at 62% of bookings."
+    ],
+    "expected_sources": [
+      {
+        "source_file": "annual_financial_report_2025.pdf",
+        "page": 1
+      }
+    ],
+    "category": "direct_factual",
+    "difficulty": "medium"
+  },
+  {
+    "id": "eval-004",
+    "question": "What was the total revenue in Q2 2024?",
+    "reference_answer": "In Q2 2024, total revenue reached 16.8M.",
+    "ground_truth": "In Q2 2024, total revenue reached 16.8M.",
+    "relevant_document_ids": [
+      "fin-2025"
+    ],
+    "relevant_doc_ids": [
+      "fin-2025"
+    ],
+    "relevant_pages": [
+      2
+    ],
+    "relevant_chunk_ids": [
+      "fin-2025-p2-text"
+    ],
+    "ground_truth_context": [
+      "In Q2 2024, total revenue reached 16.8M with operating income of 3.9M and a 23.2% operating margin. Headcount stood at 124 full-time staff. Enterprise ARR grew 28% year-over-year after releasing v2.1."
+    ],
+    "reference_contexts": [
+      "In Q2 2024, total revenue reached 16.8M with operating income of 3.9M and a 23.2% operating margin. Headcount stood at 124 full-time staff. Enterprise ARR grew 28% year-over-year after releasing v2.1."
+    ],
+    "expected_sources": [
+      {
+        "source_file": "annual_financial_report_2025.pdf",
+        "page": 2
+      }
+    ],
+    "category": "direct_factual",
+    "difficulty": "easy"
+  },
+  {
+    "id": "eval-005",
+    "question": "What operating margin and headcount were reported for Q2 2024?",
+    "reference_answer": "Q2 2024 reported a 23.2% operating margin and 124 full-time staff.",
+    "ground_truth": "Q2 2024 reported a 23.2% operating margin and 124 full-time staff.",
+    "relevant_document_ids": [
+      "fin-2025"
+    ],
+    "relevant_doc_ids": [
+      "fin-2025"
+    ],
+    "relevant_pages": [
+      2
+    ],
+    "relevant_chunk_ids": [
+      "fin-2025-p2-text"
+    ],
+    "ground_truth_context": [
+      "In Q2 2024, total revenue reached 16.8M with operating income of 3.9M and a 23.2% operating margin. Headcount stood at 124 full-time staff. Enterprise ARR grew 28% year-over-year after releasing v2.1."
+    ],
+    "reference_contexts": [
+      "In Q2 2024, total revenue reached 16.8M with operating income of 3.9M and a 23.2% operating margin. Headcount stood at 124 full-time staff. Enterprise ARR grew 28% year-over-year after releasing v2.1."
+    ],
+    "expected_sources": [
+      {
+        "source_file": "annual_financial_report_2025.pdf",
+        "page": 2
+      }
+    ],
+    "category": "direct_factual",
+    "difficulty": "medium"
+  },
+  {
+    "id": "eval-006",
+    "question": "What business highlight was noted for Q2 2024?",
+    "reference_answer": "Enterprise ARR grew 28% year-over-year after releasing v2.1.",
+    "ground_truth": "Enterprise ARR grew 28% year-over-year after releasing v2.1.",
+    "relevant_document_ids": [
+      "fin-2025"
+    ],
+    "relevant_doc_ids": [
+      "fin-2025"
+    ],
+    "relevant_pages": [
+      2
+    ],
+    "relevant_chunk_ids": [
+      "fin-2025-p2-text"
+    ],
+    "ground_truth_context": [
+      "In Q2 2024, total revenue reached 16.8M with operating income of 3.9M and a 23.2% operating margin. Headcount stood at 124 full-time staff. Enterprise ARR grew 28% year-over-year after releasing v2.1."
+    ],
+    "reference_contexts": [
+      "In Q2 2024, total revenue reached 16.8M with operating income of 3.9M and a 23.2% operating margin. Headcount stood at 124 full-time staff. Enterprise ARR grew 28% year-over-year after releasing v2.1."
+    ],
+    "expected_sources": [
+      {
+        "source_file": "annual_financial_report_2025.pdf",
+        "page": 2
+      }
+    ],
+    "category": "direct_factual",
+    "difficulty": "medium"
+  },
+  {
+    "id": "eval-007",
+    "question": "What was the total revenue in Q3 2024?",
+    "reference_answer": "In Q3 2024, total revenue reached 19.5M.",
+    "ground_truth": "In Q3 2024, total revenue reached 19.5M.",
+    "relevant_document_ids": [
+      "fin-2025"
+    ],
+    "relevant_doc_ids": [
+      "fin-2025"
+    ],
+    "relevant_pages": [
+      3
+    ],
+    "relevant_chunk_ids": [
+      "fin-2025-p3-text"
+    ],
+    "ground_truth_context": [
+      "In Q3 2024, total revenue reached 19.5M with operating income of 4.8M and a 24.6% operating margin. Headcount stood at 138 full-time staff. EMEA expansion added 14 regulated banking customers."
+    ],
+    "reference_contexts": [
+      "In Q3 2024, total revenue reached 19.5M with operating income of 4.8M and a 24.6% operating margin. Headcount stood at 138 full-time staff. EMEA expansion added 14 regulated banking customers."
+    ],
+    "expected_sources": [
+      {
+        "source_file": "annual_financial_report_2025.pdf",
+        "page": 3
+      }
+    ],
+    "category": "direct_factual",
+    "difficulty": "easy"
+  },
+  {
+    "id": "eval-008",
+    "question": "What operating margin and headcount were reported for Q3 2024?",
+    "reference_answer": "Q3 2024 reported a 24.6% operating margin and 138 full-time staff.",
+    "ground_truth": "Q3 2024 reported a 24.6% operating margin and 138 full-time staff.",
+    "relevant_document_ids": [
+      "fin-2025"
+    ],
+    "relevant_doc_ids": [
+      "fin-2025"
+    ],
+    "relevant_pages": [
+      3
+    ],
+    "relevant_chunk_ids": [
+      "fin-2025-p3-text"
+    ],
+    "ground_truth_context": [
+      "In Q3 2024, total revenue reached 19.5M with operating income of 4.8M and a 24.6% operating margin. Headcount stood at 138 full-time staff. EMEA expansion added 14 regulated banking customers."
+    ],
+    "reference_contexts": [
+      "In Q3 2024, total revenue reached 19.5M with operating income of 4.8M and a 24.6% operating margin. Headcount stood at 138 full-time staff. EMEA expansion added 14 regulated banking customers."
+    ],
+    "expected_sources": [
+      {
+        "source_file": "annual_financial_report_2025.pdf",
+        "page": 3
+      }
+    ],
+    "category": "direct_factual",
+    "difficulty": "medium"
+  },
+  {
+    "id": "eval-009",
+    "question": "What business highlight was noted for Q3 2024?",
+    "reference_answer": "EMEA expansion added 14 regulated banking customers.",
+    "ground_truth": "EMEA expansion added 14 regulated banking customers.",
+    "relevant_document_ids": [
+      "fin-2025"
+    ],
+    "relevant_doc_ids": [
+      "fin-2025"
+    ],
+    "relevant_pages": [
+      3
+    ],
+    "relevant_chunk_ids": [
+      "fin-2025-p3-text"
+    ],
+    "ground_truth_context": [
+      "In Q3 2024, total revenue reached 19.5M with operating income of 4.8M and a 24.6% operating margin. Headcount stood at 138 full-time staff. EMEA expansion added 14 regulated banking customers."
+    ],
+    "reference_contexts": [
+      "In Q3 2024, total revenue reached 19.5M with operating income of 4.8M and a 24.6% operating margin. Headcount stood at 138 full-time staff. EMEA expansion added 14 regulated banking customers."
+    ],
+    "expected_sources": [
+      {
+        "source_file": "annual_financial_report_2025.pdf",
+        "page": 3
+      }
+    ],
+    "category": "direct_factual",
+    "difficulty": "medium"
+  },
+  {
+    "id": "eval-010",
+    "question": "What was the total revenue in Q4 2024?",
+    "reference_answer": "In Q4 2024, total revenue reached 22.4M.",
+    "ground_truth": "In Q4 2024, total revenue reached 22.4M.",
+    "relevant_document_ids": [
+      "fin-2025"
+    ],
+    "relevant_doc_ids": [
+      "fin-2025"
+    ],
+    "relevant_pages": [
+      4
+    ],
+    "relevant_chunk_ids": [
+      "fin-2025-p4-text"
+    ],
+    "ground_truth_context": [
+      "In Q4 2024, total revenue reached 22.4M with operating income of 5.7M and a 25.4% operating margin. Headcount stood at 150 full-time staff. Annual net dollar retention reached 118% across enterprise accounts."
+    ],
+    "reference_contexts": [
+      "In Q4 2024, total revenue reached 22.4M with operating income of 5.7M and a 25.4% operating margin. Headcount stood at 150 full-time staff. Annual net dollar retention reached 118% across enterprise accounts."
+    ],
+    "expected_sources": [
+      {
+        "source_file": "annual_financial_report_2025.pdf",
+        "page": 4
+      }
+    ],
+    "category": "direct_factual",
+    "difficulty": "easy"
+  },
+  {
+    "id": "eval-011",
+    "question": "What operating margin and headcount were reported for Q4 2024?",
+    "reference_answer": "Q4 2024 reported a 25.4% operating margin and 150 full-time staff.",
+    "ground_truth": "Q4 2024 reported a 25.4% operating margin and 150 full-time staff.",
+    "relevant_document_ids": [
+      "fin-2025"
+    ],
+    "relevant_doc_ids": [
+      "fin-2025"
+    ],
+    "relevant_pages": [
+      4
+    ],
+    "relevant_chunk_ids": [
+      "fin-2025-p4-text"
+    ],
+    "ground_truth_context": [
+      "In Q4 2024, total revenue reached 22.4M with operating income of 5.7M and a 25.4% operating margin. Headcount stood at 150 full-time staff. Annual net dollar retention reached 118% across enterprise accounts."
+    ],
+    "reference_contexts": [
+      "In Q4 2024, total revenue reached 22.4M with operating income of 5.7M and a 25.4% operating margin. Headcount stood at 150 full-time staff. Annual net dollar retention reached 118% across enterprise accounts."
+    ],
+    "expected_sources": [
+      {
+        "source_file": "annual_financial_report_2025.pdf",
+        "page": 4
+      }
+    ],
+    "category": "direct_factual",
+    "difficulty": "medium"
+  },
+  {
+    "id": "eval-012",
+    "question": "What business highlight was noted for Q4 2024?",
+    "reference_answer": "Annual net dollar retention reached 118% across enterprise accounts.",
+    "ground_truth": "Annual net dollar retention reached 118% across enterprise accounts.",
+    "relevant_document_ids": [
+      "fin-2025"
+    ],
+    "relevant_doc_ids": [
+      "fin-2025"
+    ],
+    "relevant_pages": [
+      4
+    ],
+    "relevant_chunk_ids": [
+      "fin-2025-p4-text"
+    ],
+    "ground_truth_context": [
+      "In Q4 2024, total revenue reached 22.4M with operating income of 5.7M and a 25.4% operating margin. Headcount stood at 150 full-time staff. Annual net dollar retention reached 118% across enterprise accounts."
+    ],
+    "reference_contexts": [
+      "In Q4 2024, total revenue reached 22.4M with operating income of 5.7M and a 25.4% operating margin. Headcount stood at 150 full-time staff. Annual net dollar retention reached 118% across enterprise accounts."
+    ],
+    "expected_sources": [
+      {
+        "source_file": "annual_financial_report_2025.pdf",
+        "page": 4
+      }
+    ],
+    "category": "direct_factual",
+    "difficulty": "medium"
+  },
+  {
+    "id": "eval-013",
+    "question": "What was the total revenue in Q1 2025?",
+    "reference_answer": "In Q1 2025, total revenue reached 24.1M.",
+    "ground_truth": "In Q1 2025, total revenue reached 24.1M.",
+    "relevant_document_ids": [
+      "fin-2025"
+    ],
+    "relevant_doc_ids": [
+      "fin-2025"
+    ],
+    "relevant_pages": [
+      5
+    ],
+    "relevant_chunk_ids": [
+      "fin-2025-p5-text"
+    ],
+    "ground_truth_context": [
+      "In Q1 2025, total revenue reached 24.1M with operating income of 6.2M and a 25.7% operating margin. Headcount stood at 161 full-time staff. Self-hosted pgvector deployments accounted for 41% of new deals."
+    ],
+    "reference_contexts": [
+      "In Q1 2025, total revenue reached 24.1M with operating income of 6.2M and a 25.7% operating margin. Headcount stood at 161 full-time staff. Self-hosted pgvector deployments accounted for 41% of new deals."
+    ],
+    "expected_sources": [
+      {
+        "source_file": "annual_financial_report_2025.pdf",
+        "page": 5
+      }
+    ],
+    "category": "direct_factual",
+    "difficulty": "easy"
+  },
+  {
+    "id": "eval-014",
+    "question": "What operating margin and headcount were reported for Q1 2025?",
+    "reference_answer": "Q1 2025 reported a 25.7% operating margin and 161 full-time staff.",
+    "ground_truth": "Q1 2025 reported a 25.7% operating margin and 161 full-time staff.",
+    "relevant_document_ids": [
+      "fin-2025"
+    ],
+    "relevant_doc_ids": [
+      "fin-2025"
+    ],
+    "relevant_pages": [
+      5
+    ],
+    "relevant_chunk_ids": [
+      "fin-2025-p5-text"
+    ],
+    "ground_truth_context": [
+      "In Q1 2025, total revenue reached 24.1M with operating income of 6.2M and a 25.7% operating margin. Headcount stood at 161 full-time staff. Self-hosted pgvector deployments accounted for 41% of new deals."
+    ],
+    "reference_contexts": [
+      "In Q1 2025, total revenue reached 24.1M with operating income of 6.2M and a 25.7% operating margin. Headcount stood at 161 full-time staff. Self-hosted pgvector deployments accounted for 41% of new deals."
+    ],
+    "expected_sources": [
+      {
+        "source_file": "annual_financial_report_2025.pdf",
+        "page": 5
+      }
+    ],
+    "category": "direct_factual",
+    "difficulty": "medium"
+  },
+  {
+    "id": "eval-015",
+    "question": "What business highlight was noted for Q1 2025?",
+    "reference_answer": "Self-hosted pgvector deployments accounted for 41% of new deals.",
+    "ground_truth": "Self-hosted pgvector deployments accounted for 41% of new deals.",
+    "relevant_document_ids": [
+      "fin-2025"
+    ],
+    "relevant_doc_ids": [
+      "fin-2025"
+    ],
+    "relevant_pages": [
+      5
+    ],
+    "relevant_chunk_ids": [
+      "fin-2025-p5-text"
+    ],
+    "ground_truth_context": [
+      "In Q1 2025, total revenue reached 24.1M with operating income of 6.2M and a 25.7% operating margin. Headcount stood at 161 full-time staff. Self-hosted pgvector deployments accounted for 41% of new deals."
+    ],
+    "reference_contexts": [
+      "In Q1 2025, total revenue reached 24.1M with operating income of 6.2M and a 25.7% operating margin. Headcount stood at 161 full-time staff. Self-hosted pgvector deployments accounted for 41% of new deals."
+    ],
+    "expected_sources": [
+      {
+        "source_file": "annual_financial_report_2025.pdf",
+        "page": 5
+      }
+    ],
+    "category": "direct_factual",
+    "difficulty": "medium"
+  },
+  {
+    "id": "eval-016",
+    "question": "What was FY2025 revenue for Cloud Subscriptions in the financial table?",
+    "reference_answer": "FY2025 revenue for Cloud Subscriptions was 18.9M (+52.4% YoY from 12.4M).",
+    "ground_truth": "FY2025 revenue for Cloud Subscriptions was 18.9M (+52.4% YoY from 12.4M).",
+    "relevant_document_ids": [
+      "fin-2025"
+    ],
+    "relevant_doc_ids": [
+      "fin-2025"
+    ],
+    "relevant_pages": [
+      6
+    ],
+    "relevant_chunk_ids": [
+      "fin-2025-p6-table"
+    ],
+    "ground_truth_context": [
+      "| Segment | FY2024 | FY2025 | YoY Change |\n| --- | --- | --- | --- |\n| Cloud Subscriptions | 12.4M | 18.9M | +52.4% |"
+    ],
+    "reference_contexts": [
+      "| Segment | FY2024 | FY2025 | YoY Change |\n| --- | --- | --- | --- |\n| Cloud Subscriptions | 12.4M | 18.9M | +52.4% |"
+    ],
+    "expected_sources": [
+      {
+        "source_file": "annual_financial_report_2025.pdf",
+        "page": 6
+      }
+    ],
+    "category": "table",
+    "difficulty": "easy"
+  },
+  {
+    "id": "eval-017",
+    "question": "How did Cloud Subscriptions revenue change year-over-year from FY2024 to FY2025?",
+    "reference_answer": "Cloud Subscriptions changed by +52.4% from 12.4M in FY2024 to 18.9M in FY2025.",
+    "ground_truth": "Cloud Subscriptions changed by +52.4% from 12.4M in FY2024 to 18.9M in FY2025.",
+    "relevant_document_ids": [
+      "fin-2025"
+    ],
+    "relevant_doc_ids": [
+      "fin-2025"
+    ],
+    "relevant_pages": [
+      6
+    ],
+    "relevant_chunk_ids": [
+      "fin-2025-p6-table"
+    ],
+    "ground_truth_context": [
+      "| Segment | FY2024 | FY2025 | YoY Change |\n| --- | --- | --- | --- |\n| Cloud Subscriptions | 12.4M | 18.9M | +52.4% |"
+    ],
+    "reference_contexts": [
+      "| Segment | FY2024 | FY2025 | YoY Change |\n| --- | --- | --- | --- |\n| Cloud Subscriptions | 12.4M | 18.9M | +52.4% |"
+    ],
+    "expected_sources": [
+      {
+        "source_file": "annual_financial_report_2025.pdf",
+        "page": 6
+      }
+    ],
+    "category": "table",
+    "difficulty": "medium"
+  },
+  {
+    "id": "eval-018",
+    "question": "What was FY2025 revenue for Enterprise Support in the financial table?",
+    "reference_answer": "FY2025 revenue for Enterprise Support was 4.2M (+35.5% YoY from 3.1M).",
+    "ground_truth": "FY2025 revenue for Enterprise Support was 4.2M (+35.5% YoY from 3.1M).",
+    "relevant_document_ids": [
+      "fin-2025"
+    ],
+    "relevant_doc_ids": [
+      "fin-2025"
+    ],
+    "relevant_pages": [
+      7
+    ],
+    "relevant_chunk_ids": [
+      "fin-2025-p7-table"
+    ],
+    "ground_truth_context": [
+      "| Segment | FY2024 | FY2025 | YoY Change |\n| --- | --- | --- | --- |\n| Enterprise Support | 3.1M | 4.2M | +35.5% |"
+    ],
+    "reference_contexts": [
+      "| Segment | FY2024 | FY2025 | YoY Change |\n| --- | --- | --- | --- |\n| Enterprise Support | 3.1M | 4.2M | +35.5% |"
+    ],
+    "expected_sources": [
+      {
+        "source_file": "annual_financial_report_2025.pdf",
+        "page": 7
+      }
+    ],
+    "category": "table",
+    "difficulty": "easy"
+  },
+  {
+    "id": "eval-019",
+    "question": "How did Enterprise Support revenue change year-over-year from FY2024 to FY2025?",
+    "reference_answer": "Enterprise Support changed by +35.5% from 3.1M in FY2024 to 4.2M in FY2025.",
+    "ground_truth": "Enterprise Support changed by +35.5% from 3.1M in FY2024 to 4.2M in FY2025.",
+    "relevant_document_ids": [
+      "fin-2025"
+    ],
+    "relevant_doc_ids": [
+      "fin-2025"
+    ],
+    "relevant_pages": [
+      7
+    ],
+    "relevant_chunk_ids": [
+      "fin-2025-p7-table"
+    ],
+    "ground_truth_context": [
+      "| Segment | FY2024 | FY2025 | YoY Change |\n| --- | --- | --- | --- |\n| Enterprise Support | 3.1M | 4.2M | +35.5% |"
+    ],
+    "reference_contexts": [
+      "| Segment | FY2024 | FY2025 | YoY Change |\n| --- | --- | --- | --- |\n| Enterprise Support | 3.1M | 4.2M | +35.5% |"
+    ],
+    "expected_sources": [
+      {
+        "source_file": "annual_financial_report_2025.pdf",
+        "page": 7
+      }
+    ],
+    "category": "table",
+    "difficulty": "medium"
+  },
+  {
+    "id": "eval-020",
+    "question": "What was FY2025 revenue for Professional Services in the financial table?",
+    "reference_answer": "FY2025 revenue for Professional Services was 2.5M (+25.0% YoY from 2.0M).",
+    "ground_truth": "FY2025 revenue for Professional Services was 2.5M (+25.0% YoY from 2.0M).",
+    "relevant_document_ids": [
+      "fin-2025"
+    ],
+    "relevant_doc_ids": [
+      "fin-2025"
+    ],
+    "relevant_pages": [
+      8
+    ],
+    "relevant_chunk_ids": [
+      "fin-2025-p8-table"
+    ],
+    "ground_truth_context": [
+      "| Segment | FY2024 | FY2025 | YoY Change |\n| --- | --- | --- | --- |\n| Professional Services | 2.0M | 2.5M | +25.0% |"
+    ],
+    "reference_contexts": [
+      "| Segment | FY2024 | FY2025 | YoY Change |\n| --- | --- | --- | --- |\n| Professional Services | 2.0M | 2.5M | +25.0% |"
+    ],
+    "expected_sources": [
+      {
+        "source_file": "annual_financial_report_2025.pdf",
+        "page": 8
+      }
+    ],
+    "category": "table",
+    "difficulty": "easy"
+  },
+  {
+    "id": "eval-021",
+    "question": "How did Professional Services revenue change year-over-year from FY2024 to FY2025?",
+    "reference_answer": "Professional Services changed by +25.0% from 2.0M in FY2024 to 2.5M in FY2025.",
+    "ground_truth": "Professional Services changed by +25.0% from 2.0M in FY2024 to 2.5M in FY2025.",
+    "relevant_document_ids": [
+      "fin-2025"
+    ],
+    "relevant_doc_ids": [
+      "fin-2025"
+    ],
+    "relevant_pages": [
+      8
+    ],
+    "relevant_chunk_ids": [
+      "fin-2025-p8-table"
+    ],
+    "ground_truth_context": [
+      "| Segment | FY2024 | FY2025 | YoY Change |\n| --- | --- | --- | --- |\n| Professional Services | 2.0M | 2.5M | +25.0% |"
+    ],
+    "reference_contexts": [
+      "| Segment | FY2024 | FY2025 | YoY Change |\n| --- | --- | --- | --- |\n| Professional Services | 2.0M | 2.5M | +25.0% |"
+    ],
+    "expected_sources": [
+      {
+        "source_file": "annual_financial_report_2025.pdf",
+        "page": 8
+      }
+    ],
+    "category": "table",
+    "difficulty": "medium"
+  },
+  {
+    "id": "eval-022",
+    "question": "What was FY2025 revenue for Hardware Appliances in the financial table?",
+    "reference_answer": "FY2025 revenue for Hardware Appliances was 1.1M (-21.4% YoY from 1.4M).",
+    "ground_truth": "FY2025 revenue for Hardware Appliances was 1.1M (-21.4% YoY from 1.4M).",
+    "relevant_document_ids": [
+      "fin-2025"
+    ],
+    "relevant_doc_ids": [
+      "fin-2025"
+    ],
+    "relevant_pages": [
+      9
+    ],
+    "relevant_chunk_ids": [
+      "fin-2025-p9-table"
+    ],
+    "ground_truth_context": [
+      "| Segment | FY2024 | FY2025 | YoY Change |\n| --- | --- | --- | --- |\n| Hardware Appliances | 1.4M | 1.1M | -21.4% |"
+    ],
+    "reference_contexts": [
+      "| Segment | FY2024 | FY2025 | YoY Change |\n| --- | --- | --- | --- |\n| Hardware Appliances | 1.4M | 1.1M | -21.4% |"
+    ],
+    "expected_sources": [
+      {
+        "source_file": "annual_financial_report_2025.pdf",
+        "page": 9
+      }
+    ],
+    "category": "table",
+    "difficulty": "easy"
+  },
+  {
+    "id": "eval-023",
+    "question": "How did Hardware Appliances revenue change year-over-year from FY2024 to FY2025?",
+    "reference_answer": "Hardware Appliances changed by -21.4% from 1.4M in FY2024 to 1.1M in FY2025.",
+    "ground_truth": "Hardware Appliances changed by -21.4% from 1.4M in FY2024 to 1.1M in FY2025.",
+    "relevant_document_ids": [
+      "fin-2025"
+    ],
+    "relevant_doc_ids": [
+      "fin-2025"
+    ],
+    "relevant_pages": [
+      9
+    ],
+    "relevant_chunk_ids": [
+      "fin-2025-p9-table"
+    ],
+    "ground_truth_context": [
+      "| Segment | FY2024 | FY2025 | YoY Change |\n| --- | --- | --- | --- |\n| Hardware Appliances | 1.4M | 1.1M | -21.4% |"
+    ],
+    "reference_contexts": [
+      "| Segment | FY2024 | FY2025 | YoY Change |\n| --- | --- | --- | --- |\n| Hardware Appliances | 1.4M | 1.1M | -21.4% |"
+    ],
+    "expected_sources": [
+      {
+        "source_file": "annual_financial_report_2025.pdf",
+        "page": 9
+      }
+    ],
+    "category": "table",
+    "difficulty": "medium"
+  },
+  {
+    "id": "eval-024",
+    "question": "What was FY2025 revenue for Training & Certification in the financial table?",
+    "reference_answer": "FY2025 revenue for Training & Certification was 0.9M (+50.0% YoY from 0.6M).",
+    "ground_truth": "FY2025 revenue for Training & Certification was 0.9M (+50.0% YoY from 0.6M).",
+    "relevant_document_ids": [
+      "fin-2025"
+    ],
+    "relevant_doc_ids": [
+      "fin-2025"
+    ],
+    "relevant_pages": [
+      10
+    ],
+    "relevant_chunk_ids": [
+      "fin-2025-p10-table"
+    ],
+    "ground_truth_context": [
+      "| Segment | FY2024 | FY2025 | YoY Change |\n| --- | --- | --- | --- |\n| Training & Certification | 0.6M | 0.9M | +50.0% |"
+    ],
+    "reference_contexts": [
+      "| Segment | FY2024 | FY2025 | YoY Change |\n| --- | --- | --- | --- |\n| Training & Certification | 0.6M | 0.9M | +50.0% |"
+    ],
+    "expected_sources": [
+      {
+        "source_file": "annual_financial_report_2025.pdf",
+        "page": 10
+      }
+    ],
+    "category": "table",
+    "difficulty": "easy"
+  },
+  {
+    "id": "eval-025",
+    "question": "How did Training & Certification revenue change year-over-year from FY2024 to FY2025?",
+    "reference_answer": "Training & Certification changed by +50.0% from 0.6M in FY2024 to 0.9M in FY2025.",
+    "ground_truth": "Training & Certification changed by +50.0% from 0.6M in FY2024 to 0.9M in FY2025.",
+    "relevant_document_ids": [
+      "fin-2025"
+    ],
+    "relevant_doc_ids": [
+      "fin-2025"
+    ],
+    "relevant_pages": [
+      10
+    ],
+    "relevant_chunk_ids": [
+      "fin-2025-p10-table"
+    ],
+    "ground_truth_context": [
+      "| Segment | FY2024 | FY2025 | YoY Change |\n| --- | --- | --- | --- |\n| Training & Certification | 0.6M | 0.9M | +50.0% |"
+    ],
+    "reference_contexts": [
+      "| Segment | FY2024 | FY2025 | YoY Change |\n| --- | --- | --- | --- |\n| Training & Certification | 0.6M | 0.9M | +50.0% |"
+    ],
+    "expected_sources": [
+      {
+        "source_file": "annual_financial_report_2025.pdf",
+        "page": 10
+      }
+    ],
+    "category": "table",
+    "difficulty": "medium"
+  },
+  {
+    "id": "eval-026",
+    "question": "How does the system implement vector storage?",
+    "reference_answer": "PostgreSQL 16 with pgvector stores chunk embeddings using HNSW cosine indexes with m=16 and ef_construction=64.",
+    "ground_truth": "PostgreSQL 16 with pgvector stores chunk embeddings using HNSW cosine indexes with m=16 and ef_construction=64.",
+    "relevant_document_ids": [
+      "arch-spec"
+    ],
+    "relevant_doc_ids": [
+      "arch-spec"
+    ],
+    "relevant_pages": [
+      1
+    ],
+    "relevant_chunk_ids": [
+      "arch-spec-p1-text"
+    ],
+    "ground_truth_context": [
+      "PostgreSQL 16 with pgvector stores chunk embeddings using HNSW cosine indexes with m=16 and ef_construction=64."
+    ],
+    "reference_contexts": [
+      "PostgreSQL 16 with pgvector stores chunk embeddings using HNSW cosine indexes with m=16 and ef_construction=64."
+    ],
+    "expected_sources": [
+      {
+        "source_file": "enterprise_rag_architecture.pdf",
+        "page": 1
+      }
+    ],
+    "category": "direct_factual",
+    "difficulty": "easy"
+  },
+  {
+    "id": "eval-027",
+    "question": "Which technical parameters or mechanisms govern vector storage?",
+    "reference_answer": "PostgreSQL 16 with pgvector stores chunk embeddings using HNSW cosine indexes with m=16 and ef_construction=64.",
+    "ground_truth": "PostgreSQL 16 with pgvector stores chunk embeddings using HNSW cosine indexes with m=16 and ef_construction=64.",
+    "relevant_document_ids": [
+      "arch-spec"
+    ],
+    "relevant_doc_ids": [
+      "arch-spec"
+    ],
+    "relevant_pages": [
+      1
+    ],
+    "relevant_chunk_ids": [
+      "arch-spec-p1-text"
+    ],
+    "ground_truth_context": [
+      "PostgreSQL 16 with pgvector stores chunk embeddings using HNSW cosine indexes with m=16 and ef_construction=64."
+    ],
+    "reference_contexts": [
+      "PostgreSQL 16 with pgvector stores chunk embeddings using HNSW cosine indexes with m=16 and ef_construction=64."
+    ],
+    "expected_sources": [
+      {
+        "source_file": "enterprise_rag_architecture.pdf",
+        "page": 1
+      }
+    ],
+    "category": "direct_factual",
+    "difficulty": "medium"
+  },
+  {
+    "id": "eval-028",
+    "question": "How does the system implement hybrid retrieval?",
+    "reference_answer": "Hybrid search fuses dense vector cosine similarity and sparse BM25 lexical scores via Reciprocal Rank Fusion with k=60.",
+    "ground_truth": "Hybrid search fuses dense vector cosine similarity and sparse BM25 lexical scores via Reciprocal Rank Fusion with k=60.",
+    "relevant_document_ids": [
+      "arch-spec"
+    ],
+    "relevant_doc_ids": [
+      "arch-spec"
+    ],
+    "relevant_pages": [
+      2
+    ],
+    "relevant_chunk_ids": [
+      "arch-spec-p2-text"
+    ],
+    "ground_truth_context": [
+      "Hybrid search fuses dense vector cosine similarity and sparse BM25 lexical scores via Reciprocal Rank Fusion with k=60."
+    ],
+    "reference_contexts": [
+      "Hybrid search fuses dense vector cosine similarity and sparse BM25 lexical scores via Reciprocal Rank Fusion with k=60."
+    ],
+    "expected_sources": [
+      {
+        "source_file": "enterprise_rag_architecture.pdf",
+        "page": 2
+      }
+    ],
+    "category": "direct_factual",
+    "difficulty": "easy"
+  },
+  {
+    "id": "eval-029",
+    "question": "Which technical parameters or mechanisms govern hybrid retrieval?",
+    "reference_answer": "Hybrid search fuses dense vector cosine similarity and sparse BM25 lexical scores via Reciprocal Rank Fusion with k=60.",
+    "ground_truth": "Hybrid search fuses dense vector cosine similarity and sparse BM25 lexical scores via Reciprocal Rank Fusion with k=60.",
+    "relevant_document_ids": [
+      "arch-spec"
+    ],
+    "relevant_doc_ids": [
+      "arch-spec"
+    ],
+    "relevant_pages": [
+      2
+    ],
+    "relevant_chunk_ids": [
+      "arch-spec-p2-text"
+    ],
+    "ground_truth_context": [
+      "Hybrid search fuses dense vector cosine similarity and sparse BM25 lexical scores via Reciprocal Rank Fusion with k=60."
+    ],
+    "reference_contexts": [
+      "Hybrid search fuses dense vector cosine similarity and sparse BM25 lexical scores via Reciprocal Rank Fusion with k=60."
+    ],
+    "expected_sources": [
+      {
+        "source_file": "enterprise_rag_architecture.pdf",
+        "page": 2
+      }
+    ],
+    "category": "direct_factual",
+    "difficulty": "medium"
+  },
+  {
+    "id": "eval-030",
+    "question": "How does the system implement cross-encoder reranking?",
+    "reference_answer": "Candidate chunks from hybrid retrieval (top_k=20) are rescored by ms-marco-MiniLM-L-6-v2 down to final_k=5.",
+    "ground_truth": "Candidate chunks from hybrid retrieval (top_k=20) are rescored by ms-marco-MiniLM-L-6-v2 down to final_k=5.",
+    "relevant_document_ids": [
+      "arch-spec"
+    ],
+    "relevant_doc_ids": [
+      "arch-spec"
+    ],
+    "relevant_pages": [
+      3
+    ],
+    "relevant_chunk_ids": [
+      "arch-spec-p3-text"
+    ],
+    "ground_truth_context": [
+      "Candidate chunks from hybrid retrieval (top_k=20) are rescored by ms-marco-MiniLM-L-6-v2 down to final_k=5."
+    ],
+    "reference_contexts": [
+      "Candidate chunks from hybrid retrieval (top_k=20) are rescored by ms-marco-MiniLM-L-6-v2 down to final_k=5."
+    ],
+    "expected_sources": [
+      {
+        "source_file": "enterprise_rag_architecture.pdf",
+        "page": 3
+      }
+    ],
+    "category": "direct_factual",
+    "difficulty": "easy"
+  },
+  {
+    "id": "eval-031",
+    "question": "Which technical parameters or mechanisms govern cross-encoder reranking?",
+    "reference_answer": "Candidate chunks from hybrid retrieval (top_k=20) are rescored by ms-marco-MiniLM-L-6-v2 down to final_k=5.",
+    "ground_truth": "Candidate chunks from hybrid retrieval (top_k=20) are rescored by ms-marco-MiniLM-L-6-v2 down to final_k=5.",
+    "relevant_document_ids": [
+      "arch-spec"
+    ],
+    "relevant_doc_ids": [
+      "arch-spec"
+    ],
+    "relevant_pages": [
+      3
+    ],
+    "relevant_chunk_ids": [
+      "arch-spec-p3-text"
+    ],
+    "ground_truth_context": [
+      "Candidate chunks from hybrid retrieval (top_k=20) are rescored by ms-marco-MiniLM-L-6-v2 down to final_k=5."
+    ],
+    "reference_contexts": [
+      "Candidate chunks from hybrid retrieval (top_k=20) are rescored by ms-marco-MiniLM-L-6-v2 down to final_k=5."
+    ],
+    "expected_sources": [
+      {
+        "source_file": "enterprise_rag_architecture.pdf",
+        "page": 3
+      }
+    ],
+    "category": "direct_factual",
+    "difficulty": "medium"
+  },
+  {
+    "id": "eval-032",
+    "question": "How does the system implement agentic orchestration?",
+    "reference_answer": "LangGraph orchestrates a ReAct loop with bind_tools, SafeToolNode, max_tool_calls=6, and SQLite conversation checkpointing.",
+    "ground_truth": "LangGraph orchestrates a ReAct loop with bind_tools, SafeToolNode, max_tool_calls=6, and SQLite conversation checkpointing.",
+    "relevant_document_ids": [
+      "arch-spec"
+    ],
+    "relevant_doc_ids": [
+      "arch-spec"
+    ],
+    "relevant_pages": [
+      4
+    ],
+    "relevant_chunk_ids": [
+      "arch-spec-p4-text"
+    ],
+    "ground_truth_context": [
+      "LangGraph orchestrates a ReAct loop with bind_tools, SafeToolNode, max_tool_calls=6, and SQLite conversation checkpointing."
+    ],
+    "reference_contexts": [
+      "LangGraph orchestrates a ReAct loop with bind_tools, SafeToolNode, max_tool_calls=6, and SQLite conversation checkpointing."
+    ],
+    "expected_sources": [
+      {
+        "source_file": "enterprise_rag_architecture.pdf",
+        "page": 4
+      }
+    ],
+    "category": "direct_factual",
+    "difficulty": "easy"
+  },
+  {
+    "id": "eval-033",
+    "question": "Which technical parameters or mechanisms govern agentic orchestration?",
+    "reference_answer": "LangGraph orchestrates a ReAct loop with bind_tools, SafeToolNode, max_tool_calls=6, and SQLite conversation checkpointing.",
+    "ground_truth": "LangGraph orchestrates a ReAct loop with bind_tools, SafeToolNode, max_tool_calls=6, and SQLite conversation checkpointing.",
+    "relevant_document_ids": [
+      "arch-spec"
+    ],
+    "relevant_doc_ids": [
+      "arch-spec"
+    ],
+    "relevant_pages": [
+      4
+    ],
+    "relevant_chunk_ids": [
+      "arch-spec-p4-text"
+    ],
+    "ground_truth_context": [
+      "LangGraph orchestrates a ReAct loop with bind_tools, SafeToolNode, max_tool_calls=6, and SQLite conversation checkpointing."
+    ],
+    "reference_contexts": [
+      "LangGraph orchestrates a ReAct loop with bind_tools, SafeToolNode, max_tool_calls=6, and SQLite conversation checkpointing."
+    ],
+    "expected_sources": [
+      {
+        "source_file": "enterprise_rag_architecture.pdf",
+        "page": 4
+      }
+    ],
+    "category": "direct_factual",
+    "difficulty": "medium"
+  },
+  {
+    "id": "eval-034",
+    "question": "How does the system implement multi-provider inference?",
+    "reference_answer": "The LLMProvider layer supports Groq, OpenRouter, OpenAI-compatible endpoints, and local Ollama with sequential fallback.",
+    "ground_truth": "The LLMProvider layer supports Groq, OpenRouter, OpenAI-compatible endpoints, and local Ollama with sequential fallback.",
+    "relevant_document_ids": [
+      "arch-spec"
+    ],
+    "relevant_doc_ids": [
+      "arch-spec"
+    ],
+    "relevant_pages": [
+      5
+    ],
+    "relevant_chunk_ids": [
+      "arch-spec-p5-text"
+    ],
+    "ground_truth_context": [
+      "The LLMProvider layer supports Groq, OpenRouter, OpenAI-compatible endpoints, and local Ollama with sequential fallback."
+    ],
+    "reference_contexts": [
+      "The LLMProvider layer supports Groq, OpenRouter, OpenAI-compatible endpoints, and local Ollama with sequential fallback."
+    ],
+    "expected_sources": [
+      {
+        "source_file": "enterprise_rag_architecture.pdf",
+        "page": 5
+      }
+    ],
+    "category": "direct_factual",
+    "difficulty": "easy"
+  },
+  {
+    "id": "eval-035",
+    "question": "Which technical parameters or mechanisms govern multi-provider inference?",
+    "reference_answer": "The LLMProvider layer supports Groq, OpenRouter, OpenAI-compatible endpoints, and local Ollama with sequential fallback.",
+    "ground_truth": "The LLMProvider layer supports Groq, OpenRouter, OpenAI-compatible endpoints, and local Ollama with sequential fallback.",
+    "relevant_document_ids": [
+      "arch-spec"
+    ],
+    "relevant_doc_ids": [
+      "arch-spec"
+    ],
+    "relevant_pages": [
+      5
+    ],
+    "relevant_chunk_ids": [
+      "arch-spec-p5-text"
+    ],
+    "ground_truth_context": [
+      "The LLMProvider layer supports Groq, OpenRouter, OpenAI-compatible endpoints, and local Ollama with sequential fallback."
+    ],
+    "reference_contexts": [
+      "The LLMProvider layer supports Groq, OpenRouter, OpenAI-compatible endpoints, and local Ollama with sequential fallback."
+    ],
+    "expected_sources": [
+      {
+        "source_file": "enterprise_rag_architecture.pdf",
+        "page": 5
+      }
+    ],
+    "category": "direct_factual",
+    "difficulty": "medium"
+  },
+  {
+    "id": "eval-036",
+    "question": "How does the system implement tenant isolation?",
+    "reference_answer": "Every indexed chunk records owner_id and tenant_id metadata, enforced in dense search, BM25 filtering, and Redis cache keys.",
+    "ground_truth": "Every indexed chunk records owner_id and tenant_id metadata, enforced in dense search, BM25 filtering, and Redis cache keys.",
+    "relevant_document_ids": [
+      "arch-spec"
+    ],
+    "relevant_doc_ids": [
+      "arch-spec"
+    ],
+    "relevant_pages": [
+      6
+    ],
+    "relevant_chunk_ids": [
+      "arch-spec-p6-text"
+    ],
+    "ground_truth_context": [
+      "Every indexed chunk records owner_id and tenant_id metadata, enforced in dense search, BM25 filtering, and Redis cache keys."
+    ],
+    "reference_contexts": [
+      "Every indexed chunk records owner_id and tenant_id metadata, enforced in dense search, BM25 filtering, and Redis cache keys."
+    ],
+    "expected_sources": [
+      {
+        "source_file": "enterprise_rag_architecture.pdf",
+        "page": 6
+      }
+    ],
+    "category": "direct_factual",
+    "difficulty": "easy"
+  },
+  {
+    "id": "eval-037",
+    "question": "Which technical parameters or mechanisms govern tenant isolation?",
+    "reference_answer": "Every indexed chunk records owner_id and tenant_id metadata, enforced in dense search, BM25 filtering, and Redis cache keys.",
+    "ground_truth": "Every indexed chunk records owner_id and tenant_id metadata, enforced in dense search, BM25 filtering, and Redis cache keys.",
+    "relevant_document_ids": [
+      "arch-spec"
+    ],
+    "relevant_doc_ids": [
+      "arch-spec"
+    ],
+    "relevant_pages": [
+      6
+    ],
+    "relevant_chunk_ids": [
+      "arch-spec-p6-text"
+    ],
+    "ground_truth_context": [
+      "Every indexed chunk records owner_id and tenant_id metadata, enforced in dense search, BM25 filtering, and Redis cache keys."
+    ],
+    "reference_contexts": [
+      "Every indexed chunk records owner_id and tenant_id metadata, enforced in dense search, BM25 filtering, and Redis cache keys."
+    ],
+    "expected_sources": [
+      {
+        "source_file": "enterprise_rag_architecture.pdf",
+        "page": 6
+      }
+    ],
+    "category": "direct_factual",
+    "difficulty": "medium"
+  },
+  {
+    "id": "eval-038",
+    "question": "How does the system implement rate limiting?",
+    "reference_answer": "RedisRateLimiter enforces sliding-window limits of 60 requests per minute and 1000 requests per hour per user.",
+    "ground_truth": "RedisRateLimiter enforces sliding-window limits of 60 requests per minute and 1000 requests per hour per user.",
+    "relevant_document_ids": [
+      "arch-spec"
+    ],
+    "relevant_doc_ids": [
+      "arch-spec"
+    ],
+    "relevant_pages": [
+      7
+    ],
+    "relevant_chunk_ids": [
+      "arch-spec-p7-text"
+    ],
+    "ground_truth_context": [
+      "RedisRateLimiter enforces sliding-window limits of 60 requests per minute and 1000 requests per hour per user."
+    ],
+    "reference_contexts": [
+      "RedisRateLimiter enforces sliding-window limits of 60 requests per minute and 1000 requests per hour per user."
+    ],
+    "expected_sources": [
+      {
+        "source_file": "enterprise_rag_architecture.pdf",
+        "page": 7
+      }
+    ],
+    "category": "direct_factual",
+    "difficulty": "medium"
+  },
+  {
+    "id": "eval-039",
+    "question": "Which technical parameters or mechanisms govern rate limiting?",
+    "reference_answer": "RedisRateLimiter enforces sliding-window limits of 60 requests per minute and 1000 requests per hour per user.",
+    "ground_truth": "RedisRateLimiter enforces sliding-window limits of 60 requests per minute and 1000 requests per hour per user.",
+    "relevant_document_ids": [
+      "arch-spec"
+    ],
+    "relevant_doc_ids": [
+      "arch-spec"
+    ],
+    "relevant_pages": [
+      7
+    ],
+    "relevant_chunk_ids": [
+      "arch-spec-p7-text"
+    ],
+    "ground_truth_context": [
+      "RedisRateLimiter enforces sliding-window limits of 60 requests per minute and 1000 requests per hour per user."
+    ],
+    "reference_contexts": [
+      "RedisRateLimiter enforces sliding-window limits of 60 requests per minute and 1000 requests per hour per user."
+    ],
+    "expected_sources": [
+      {
+        "source_file": "enterprise_rag_architecture.pdf",
+        "page": 7
+      }
+    ],
+    "category": "direct_factual",
+    "difficulty": "medium"
+  },
+  {
+    "id": "eval-040",
+    "question": "How does the system implement document chunking?",
+    "reference_answer": "StructureAwareChunker tracks headings, preserves pipe tables intact, and links child chunks to section parent_id blocks.",
+    "ground_truth": "StructureAwareChunker tracks headings, preserves pipe tables intact, and links child chunks to section parent_id blocks.",
+    "relevant_document_ids": [
+      "arch-spec"
+    ],
+    "relevant_doc_ids": [
+      "arch-spec"
+    ],
+    "relevant_pages": [
+      8
+    ],
+    "relevant_chunk_ids": [
+      "arch-spec-p8-text"
+    ],
+    "ground_truth_context": [
+      "StructureAwareChunker tracks headings, preserves pipe tables intact, and links child chunks to section parent_id blocks."
+    ],
+    "reference_contexts": [
+      "StructureAwareChunker tracks headings, preserves pipe tables intact, and links child chunks to section parent_id blocks."
+    ],
+    "expected_sources": [
+      {
+        "source_file": "enterprise_rag_architecture.pdf",
+        "page": 8
+      }
+    ],
+    "category": "direct_factual",
+    "difficulty": "medium"
+  },
+  {
+    "id": "eval-041",
+    "question": "Which technical parameters or mechanisms govern document chunking?",
+    "reference_answer": "StructureAwareChunker tracks headings, preserves pipe tables intact, and links child chunks to section parent_id blocks.",
+    "ground_truth": "StructureAwareChunker tracks headings, preserves pipe tables intact, and links child chunks to section parent_id blocks.",
+    "relevant_document_ids": [
+      "arch-spec"
+    ],
+    "relevant_doc_ids": [
+      "arch-spec"
+    ],
+    "relevant_pages": [
+      8
+    ],
+    "relevant_chunk_ids": [
+      "arch-spec-p8-text"
+    ],
+    "ground_truth_context": [
+      "StructureAwareChunker tracks headings, preserves pipe tables intact, and links child chunks to section parent_id blocks."
+    ],
+    "reference_contexts": [
+      "StructureAwareChunker tracks headings, preserves pipe tables intact, and links child chunks to section parent_id blocks."
+    ],
+    "expected_sources": [
+      {
+        "source_file": "enterprise_rag_architecture.pdf",
+        "page": 8
+      }
+    ],
+    "category": "direct_factual",
+    "difficulty": "medium"
+  },
+  {
+    "id": "eval-042",
+    "question": "How does the system implement citation verification?",
+    "reference_answer": "CitationVerifier validates document_id, page_number, chunk_id, tenant scope, and lexical claim support before returning answers.",
+    "ground_truth": "CitationVerifier validates document_id, page_number, chunk_id, tenant scope, and lexical claim support before returning answers.",
+    "relevant_document_ids": [
+      "arch-spec"
+    ],
+    "relevant_doc_ids": [
+      "arch-spec"
+    ],
+    "relevant_pages": [
+      9
+    ],
+    "relevant_chunk_ids": [
+      "arch-spec-p9-text"
+    ],
+    "ground_truth_context": [
+      "CitationVerifier validates document_id, page_number, chunk_id, tenant scope, and lexical claim support before returning answers."
+    ],
+    "reference_contexts": [
+      "CitationVerifier validates document_id, page_number, chunk_id, tenant scope, and lexical claim support before returning answers."
+    ],
+    "expected_sources": [
+      {
+        "source_file": "enterprise_rag_architecture.pdf",
+        "page": 9
+      }
+    ],
+    "category": "direct_factual",
+    "difficulty": "medium"
+  },
+  {
+    "id": "eval-043",
+    "question": "Which technical parameters or mechanisms govern citation verification?",
+    "reference_answer": "CitationVerifier validates document_id, page_number, chunk_id, tenant scope, and lexical claim support before returning answers.",
+    "ground_truth": "CitationVerifier validates document_id, page_number, chunk_id, tenant scope, and lexical claim support before returning answers.",
+    "relevant_document_ids": [
+      "arch-spec"
+    ],
+    "relevant_doc_ids": [
+      "arch-spec"
+    ],
+    "relevant_pages": [
+      9
+    ],
+    "relevant_chunk_ids": [
+      "arch-spec-p9-text"
+    ],
+    "ground_truth_context": [
+      "CitationVerifier validates document_id, page_number, chunk_id, tenant scope, and lexical claim support before returning answers."
+    ],
+    "reference_contexts": [
+      "CitationVerifier validates document_id, page_number, chunk_id, tenant scope, and lexical claim support before returning answers."
+    ],
+    "expected_sources": [
+      {
+        "source_file": "enterprise_rag_architecture.pdf",
+        "page": 9
+      }
+    ],
+    "category": "direct_factual",
+    "difficulty": "medium"
+  },
+  {
+    "id": "eval-044",
+    "question": "How does the system implement streaming transport?",
+    "reference_answer": "FastAPI exposes /query/stream and /query/agentic/stream using Server-Sent Events with token, tool_start, tool_end, and done events.",
+    "ground_truth": "FastAPI exposes /query/stream and /query/agentic/stream using Server-Sent Events with token, tool_start, tool_end, and done events.",
+    "relevant_document_ids": [
+      "arch-spec"
+    ],
+    "relevant_doc_ids": [
+      "arch-spec"
+    ],
+    "relevant_pages": [
+      10
+    ],
+    "relevant_chunk_ids": [
+      "arch-spec-p10-text"
+    ],
+    "ground_truth_context": [
+      "FastAPI exposes /query/stream and /query/agentic/stream using Server-Sent Events with token, tool_start, tool_end, and done events."
+    ],
+    "reference_contexts": [
+      "FastAPI exposes /query/stream and /query/agentic/stream using Server-Sent Events with token, tool_start, tool_end, and done events."
+    ],
+    "expected_sources": [
+      {
+        "source_file": "enterprise_rag_architecture.pdf",
+        "page": 10
+      }
+    ],
+    "category": "direct_factual",
+    "difficulty": "medium"
+  },
+  {
+    "id": "eval-045",
+    "question": "Which technical parameters or mechanisms govern streaming transport?",
+    "reference_answer": "FastAPI exposes /query/stream and /query/agentic/stream using Server-Sent Events with token, tool_start, tool_end, and done events.",
+    "ground_truth": "FastAPI exposes /query/stream and /query/agentic/stream using Server-Sent Events with token, tool_start, tool_end, and done events.",
+    "relevant_document_ids": [
+      "arch-spec"
+    ],
+    "relevant_doc_ids": [
+      "arch-spec"
+    ],
+    "relevant_pages": [
+      10
+    ],
+    "relevant_chunk_ids": [
+      "arch-spec-p10-text"
+    ],
+    "ground_truth_context": [
+      "FastAPI exposes /query/stream and /query/agentic/stream using Server-Sent Events with token, tool_start, tool_end, and done events."
+    ],
+    "reference_contexts": [
+      "FastAPI exposes /query/stream and /query/agentic/stream using Server-Sent Events with token, tool_start, tool_end, and done events."
+    ],
+    "expected_sources": [
+      {
+        "source_file": "enterprise_rag_architecture.pdf",
+        "page": 10
+      }
+    ],
+    "category": "direct_factual",
+    "difficulty": "medium"
+  },
+  {
+    "id": "eval-046",
+    "question": "How does the system implement upload validation?",
+    "reference_answer": "Uploads are capped at 25 MB by default and verified against PDF (%PDF) or image magic bytes before extraction.",
+    "ground_truth": "Uploads are capped at 25 MB by default and verified against PDF (%PDF) or image magic bytes before extraction.",
+    "relevant_document_ids": [
+      "arch-spec"
+    ],
+    "relevant_doc_ids": [
+      "arch-spec"
+    ],
+    "relevant_pages": [
+      11
+    ],
+    "relevant_chunk_ids": [
+      "arch-spec-p11-text"
+    ],
+    "ground_truth_context": [
+      "Uploads are capped at 25 MB by default and verified against PDF (%PDF) or image magic bytes before extraction."
+    ],
+    "reference_contexts": [
+      "Uploads are capped at 25 MB by default and verified against PDF (%PDF) or image magic bytes before extraction."
+    ],
+    "expected_sources": [
+      {
+        "source_file": "enterprise_rag_architecture.pdf",
+        "page": 11
+      }
+    ],
+    "category": "direct_factual",
+    "difficulty": "medium"
+  },
+  {
+    "id": "eval-047",
+    "question": "Which technical parameters or mechanisms govern upload validation?",
+    "reference_answer": "Uploads are capped at 25 MB by default and verified against PDF (%PDF) or image magic bytes before extraction.",
+    "ground_truth": "Uploads are capped at 25 MB by default and verified against PDF (%PDF) or image magic bytes before extraction.",
+    "relevant_document_ids": [
+      "arch-spec"
+    ],
+    "relevant_doc_ids": [
+      "arch-spec"
+    ],
+    "relevant_pages": [
+      11
+    ],
+    "relevant_chunk_ids": [
+      "arch-spec-p11-text"
+    ],
+    "ground_truth_context": [
+      "Uploads are capped at 25 MB by default and verified against PDF (%PDF) or image magic bytes before extraction."
+    ],
+    "reference_contexts": [
+      "Uploads are capped at 25 MB by default and verified against PDF (%PDF) or image magic bytes before extraction."
+    ],
+    "expected_sources": [
+      {
+        "source_file": "enterprise_rag_architecture.pdf",
+        "page": 11
+      }
+    ],
+    "category": "direct_factual",
+    "difficulty": "medium"
+  },
+  {
+    "id": "eval-048",
+    "question": "How does the system implement kubernetes ingress?",
+    "reference_answer": "NGINX Ingress rewrites /api(/|$)(.*) to /$2 when forwarding traffic to the rag-api service on port 8000.",
+    "ground_truth": "NGINX Ingress rewrites /api(/|$)(.*) to /$2 when forwarding traffic to the rag-api service on port 8000.",
+    "relevant_document_ids": [
+      "arch-spec"
+    ],
+    "relevant_doc_ids": [
+      "arch-spec"
+    ],
+    "relevant_pages": [
+      12
+    ],
+    "relevant_chunk_ids": [
+      "arch-spec-p12-text"
+    ],
+    "ground_truth_context": [
+      "NGINX Ingress rewrites /api(/|$)(.*) to /$2 when forwarding traffic to the rag-api service on port 8000."
+    ],
+    "reference_contexts": [
+      "NGINX Ingress rewrites /api(/|$)(.*) to /$2 when forwarding traffic to the rag-api service on port 8000."
+    ],
+    "expected_sources": [
+      {
+        "source_file": "enterprise_rag_architecture.pdf",
+        "page": 12
+      }
+    ],
+    "category": "direct_factual",
+    "difficulty": "medium"
+  },
+  {
+    "id": "eval-049",
+    "question": "Which technical parameters or mechanisms govern kubernetes ingress?",
+    "reference_answer": "NGINX Ingress rewrites /api(/|$)(.*) to /$2 when forwarding traffic to the rag-api service on port 8000.",
+    "ground_truth": "NGINX Ingress rewrites /api(/|$)(.*) to /$2 when forwarding traffic to the rag-api service on port 8000.",
+    "relevant_document_ids": [
+      "arch-spec"
+    ],
+    "relevant_doc_ids": [
+      "arch-spec"
+    ],
+    "relevant_pages": [
+      12
+    ],
+    "relevant_chunk_ids": [
+      "arch-spec-p12-text"
+    ],
+    "ground_truth_context": [
+      "NGINX Ingress rewrites /api(/|$)(.*) to /$2 when forwarding traffic to the rag-api service on port 8000."
+    ],
+    "reference_contexts": [
+      "NGINX Ingress rewrites /api(/|$)(.*) to /$2 when forwarding traffic to the rag-api service on port 8000."
+    ],
+    "expected_sources": [
+      {
+        "source_file": "enterprise_rag_architecture.pdf",
+        "page": 12
+      }
+    ],
+    "category": "direct_factual",
+    "difficulty": "medium"
+  },
+  {
+    "id": "eval-050",
+    "question": "What was the inspection status and date for facility FAC-101?",
+    "reference_answer": "Facility FAC-101 received status PASSED on 2025-01-14.",
+    "ground_truth": "Facility FAC-101 received status PASSED on 2025-01-14.",
+    "relevant_document_ids": [
+      "ocr-insp"
+    ],
+    "relevant_doc_ids": [
+      "ocr-insp"
+    ],
+    "relevant_pages": [
+      1
+    ],
+    "relevant_chunk_ids": [
+      "ocr-insp-p1-ocr"
+    ],
+    "ground_truth_context": [
+      "[OCR] Facility FAC-101 inspected on 2025-01-14. Status: PASSED. Air particulate reading: 0.02 ppm. Notes: Backup generator passed 4-hour load bank test without voltage drop."
+    ],
+    "reference_contexts": [
+      "[OCR] Facility FAC-101 inspected on 2025-01-14. Status: PASSED. Air particulate reading: 0.02 ppm. Notes: Backup generator passed 4-hour load bank test without voltage drop."
+    ],
+    "expected_sources": [
+      {
+        "source_file": "scanned_safety_inspections_2025.pdf",
+        "page": 1
+      }
+    ],
+    "category": "scanned_document",
+    "difficulty": "easy"
+  },
+  {
+    "id": "eval-051",
+    "question": "What particulate reading and finding were recorded for FAC-101?",
+    "reference_answer": "FAC-101 recorded 0.02 ppm: Backup generator passed 4-hour load bank test without voltage drop.",
+    "ground_truth": "FAC-101 recorded 0.02 ppm: Backup generator passed 4-hour load bank test without voltage drop.",
+    "relevant_document_ids": [
+      "ocr-insp"
+    ],
+    "relevant_doc_ids": [
+      "ocr-insp"
+    ],
+    "relevant_pages": [
+      1
+    ],
+    "relevant_chunk_ids": [
+      "ocr-insp-p1-ocr"
+    ],
+    "ground_truth_context": [
+      "[OCR] Facility FAC-101 inspected on 2025-01-14. Status: PASSED. Air particulate reading: 0.02 ppm. Notes: Backup generator passed 4-hour load bank test without voltage drop."
+    ],
+    "reference_contexts": [
+      "[OCR] Facility FAC-101 inspected on 2025-01-14. Status: PASSED. Air particulate reading: 0.02 ppm. Notes: Backup generator passed 4-hour load bank test without voltage drop."
+    ],
+    "expected_sources": [
+      {
+        "source_file": "scanned_safety_inspections_2025.pdf",
+        "page": 1
+      }
+    ],
+    "category": "scanned_document",
+    "difficulty": "medium"
+  },
+  {
+    "id": "eval-052",
+    "question": "Which facility inspection recorded particulate reading 0.02 ppm?",
+    "reference_answer": "Facility FAC-101 on 2025-01-14 recorded 0.02 ppm (PASSED).",
+    "ground_truth": "Facility FAC-101 on 2025-01-14 recorded 0.02 ppm (PASSED).",
+    "relevant_document_ids": [
+      "ocr-insp"
+    ],
+    "relevant_doc_ids": [
+      "ocr-insp"
+    ],
+    "relevant_pages": [
+      1
+    ],
+    "relevant_chunk_ids": [
+      "ocr-insp-p1-ocr"
+    ],
+    "ground_truth_context": [
+      "[OCR] Facility FAC-101 inspected on 2025-01-14. Status: PASSED. Air particulate reading: 0.02 ppm. Notes: Backup generator passed 4-hour load bank test without voltage drop."
+    ],
+    "reference_contexts": [
+      "[OCR] Facility FAC-101 inspected on 2025-01-14. Status: PASSED. Air particulate reading: 0.02 ppm. Notes: Backup generator passed 4-hour load bank test without voltage drop."
+    ],
+    "expected_sources": [
+      {
+        "source_file": "scanned_safety_inspections_2025.pdf",
+        "page": 1
+      }
+    ],
+    "category": "scanned_document",
+    "difficulty": "medium"
+  },
+  {
+    "id": "eval-053",
+    "question": "What was the inspection status and date for facility FAC-102?",
+    "reference_answer": "Facility FAC-102 received status CONDITIONAL on 2025-01-21.",
+    "ground_truth": "Facility FAC-102 received status CONDITIONAL on 2025-01-21.",
+    "relevant_document_ids": [
+      "ocr-insp"
+    ],
+    "relevant_doc_ids": [
+      "ocr-insp"
+    ],
+    "relevant_pages": [
+      2
+    ],
+    "relevant_chunk_ids": [
+      "ocr-insp-p2-ocr"
+    ],
+    "ground_truth_context": [
+      "[OCR] Facility FAC-102 inspected on 2025-01-21. Status: CONDITIONAL. Air particulate reading: 0.08 ppm. Notes: Chiller unit B requires gasket replacement within 14 days."
+    ],
+    "reference_contexts": [
+      "[OCR] Facility FAC-102 inspected on 2025-01-21. Status: CONDITIONAL. Air particulate reading: 0.08 ppm. Notes: Chiller unit B requires gasket replacement within 14 days."
+    ],
+    "expected_sources": [
+      {
+        "source_file": "scanned_safety_inspections_2025.pdf",
+        "page": 2
+      }
+    ],
+    "category": "scanned_document",
+    "difficulty": "easy"
+  },
+  {
+    "id": "eval-054",
+    "question": "What particulate reading and finding were recorded for FAC-102?",
+    "reference_answer": "FAC-102 recorded 0.08 ppm: Chiller unit B requires gasket replacement within 14 days.",
+    "ground_truth": "FAC-102 recorded 0.08 ppm: Chiller unit B requires gasket replacement within 14 days.",
+    "relevant_document_ids": [
+      "ocr-insp"
+    ],
+    "relevant_doc_ids": [
+      "ocr-insp"
+    ],
+    "relevant_pages": [
+      2
+    ],
+    "relevant_chunk_ids": [
+      "ocr-insp-p2-ocr"
+    ],
+    "ground_truth_context": [
+      "[OCR] Facility FAC-102 inspected on 2025-01-21. Status: CONDITIONAL. Air particulate reading: 0.08 ppm. Notes: Chiller unit B requires gasket replacement within 14 days."
+    ],
+    "reference_contexts": [
+      "[OCR] Facility FAC-102 inspected on 2025-01-21. Status: CONDITIONAL. Air particulate reading: 0.08 ppm. Notes: Chiller unit B requires gasket replacement within 14 days."
+    ],
+    "expected_sources": [
+      {
+        "source_file": "scanned_safety_inspections_2025.pdf",
+        "page": 2
+      }
+    ],
+    "category": "scanned_document",
+    "difficulty": "medium"
+  },
+  {
+    "id": "eval-055",
+    "question": "Which facility inspection recorded particulate reading 0.08 ppm?",
+    "reference_answer": "Facility FAC-102 on 2025-01-21 recorded 0.08 ppm (CONDITIONAL).",
+    "ground_truth": "Facility FAC-102 on 2025-01-21 recorded 0.08 ppm (CONDITIONAL).",
+    "relevant_document_ids": [
+      "ocr-insp"
+    ],
+    "relevant_doc_ids": [
+      "ocr-insp"
+    ],
+    "relevant_pages": [
+      2
+    ],
+    "relevant_chunk_ids": [
+      "ocr-insp-p2-ocr"
+    ],
+    "ground_truth_context": [
+      "[OCR] Facility FAC-102 inspected on 2025-01-21. Status: CONDITIONAL. Air particulate reading: 0.08 ppm. Notes: Chiller unit B requires gasket replacement within 14 days."
+    ],
+    "reference_contexts": [
+      "[OCR] Facility FAC-102 inspected on 2025-01-21. Status: CONDITIONAL. Air particulate reading: 0.08 ppm. Notes: Chiller unit B requires gasket replacement within 14 days."
+    ],
+    "expected_sources": [
+      {
+        "source_file": "scanned_safety_inspections_2025.pdf",
+        "page": 2
+      }
+    ],
+    "category": "scanned_document",
+    "difficulty": "medium"
+  },
+  {
+    "id": "eval-056",
+    "question": "What was the inspection status and date for facility FAC-103?",
+    "reference_answer": "Facility FAC-103 received status PASSED on 2025-02-03.",
+    "ground_truth": "Facility FAC-103 received status PASSED on 2025-02-03.",
+    "relevant_document_ids": [
+      "ocr-insp"
+    ],
+    "relevant_doc_ids": [
+      "ocr-insp"
+    ],
+    "relevant_pages": [
+      3
+    ],
+    "relevant_chunk_ids": [
+      "ocr-insp-p3-ocr"
+    ],
+    "ground_truth_context": [
+      "[OCR] Facility FAC-103 inspected on 2025-02-03. Status: PASSED. Air particulate reading: 0.01 ppm. Notes: Cleanroom HEPA differential pressure measured at 18 Pa across Zone 3."
+    ],
+    "reference_contexts": [
+      "[OCR] Facility FAC-103 inspected on 2025-02-03. Status: PASSED. Air particulate reading: 0.01 ppm. Notes: Cleanroom HEPA differential pressure measured at 18 Pa across Zone 3."
+    ],
+    "expected_sources": [
+      {
+        "source_file": "scanned_safety_inspections_2025.pdf",
+        "page": 3
+      }
+    ],
+    "category": "scanned_document",
+    "difficulty": "easy"
+  },
+  {
+    "id": "eval-057",
+    "question": "What particulate reading and finding were recorded for FAC-103?",
+    "reference_answer": "FAC-103 recorded 0.01 ppm: Cleanroom HEPA differential pressure measured at 18 Pa across Zone 3.",
+    "ground_truth": "FAC-103 recorded 0.01 ppm: Cleanroom HEPA differential pressure measured at 18 Pa across Zone 3.",
+    "relevant_document_ids": [
+      "ocr-insp"
+    ],
+    "relevant_doc_ids": [
+      "ocr-insp"
+    ],
+    "relevant_pages": [
+      3
+    ],
+    "relevant_chunk_ids": [
+      "ocr-insp-p3-ocr"
+    ],
+    "ground_truth_context": [
+      "[OCR] Facility FAC-103 inspected on 2025-02-03. Status: PASSED. Air particulate reading: 0.01 ppm. Notes: Cleanroom HEPA differential pressure measured at 18 Pa across Zone 3."
+    ],
+    "reference_contexts": [
+      "[OCR] Facility FAC-103 inspected on 2025-02-03. Status: PASSED. Air particulate reading: 0.01 ppm. Notes: Cleanroom HEPA differential pressure measured at 18 Pa across Zone 3."
+    ],
+    "expected_sources": [
+      {
+        "source_file": "scanned_safety_inspections_2025.pdf",
+        "page": 3
+      }
+    ],
+    "category": "scanned_document",
+    "difficulty": "medium"
+  },
+  {
+    "id": "eval-058",
+    "question": "Which facility inspection recorded particulate reading 0.01 ppm?",
+    "reference_answer": "Facility FAC-103 on 2025-02-03 recorded 0.01 ppm (PASSED).",
+    "ground_truth": "Facility FAC-103 on 2025-02-03 recorded 0.01 ppm (PASSED).",
+    "relevant_document_ids": [
+      "ocr-insp"
+    ],
+    "relevant_doc_ids": [
+      "ocr-insp"
+    ],
+    "relevant_pages": [
+      3
+    ],
+    "relevant_chunk_ids": [
+      "ocr-insp-p3-ocr"
+    ],
+    "ground_truth_context": [
+      "[OCR] Facility FAC-103 inspected on 2025-02-03. Status: PASSED. Air particulate reading: 0.01 ppm. Notes: Cleanroom HEPA differential pressure measured at 18 Pa across Zone 3."
+    ],
+    "reference_contexts": [
+      "[OCR] Facility FAC-103 inspected on 2025-02-03. Status: PASSED. Air particulate reading: 0.01 ppm. Notes: Cleanroom HEPA differential pressure measured at 18 Pa across Zone 3."
+    ],
+    "expected_sources": [
+      {
+        "source_file": "scanned_safety_inspections_2025.pdf",
+        "page": 3
+      }
+    ],
+    "category": "scanned_document",
+    "difficulty": "medium"
+  },
+  {
+    "id": "eval-059",
+    "question": "What was the inspection status and date for facility FAC-104?",
+    "reference_answer": "Facility FAC-104 received status FAILED on 2025-02-17.",
+    "ground_truth": "Facility FAC-104 received status FAILED on 2025-02-17.",
+    "relevant_document_ids": [
+      "ocr-insp"
+    ],
+    "relevant_doc_ids": [
+      "ocr-insp"
+    ],
+    "relevant_pages": [
+      4
+    ],
+    "relevant_chunk_ids": [
+      "ocr-insp-p4-ocr"
+    ],
+    "ground_truth_context": [
+      "[OCR] Facility FAC-104 inspected on 2025-02-17. Status: FAILED. Air particulate reading: 0.19 ppm. Notes: Solvent exhaust fan #2 exceeded particulate threshold; operations halted."
+    ],
+    "reference_contexts": [
+      "[OCR] Facility FAC-104 inspected on 2025-02-17. Status: FAILED. Air particulate reading: 0.19 ppm. Notes: Solvent exhaust fan #2 exceeded particulate threshold; operations halted."
+    ],
+    "expected_sources": [
+      {
+        "source_file": "scanned_safety_inspections_2025.pdf",
+        "page": 4
+      }
+    ],
+    "category": "scanned_document",
+    "difficulty": "easy"
+  },
+  {
+    "id": "eval-060",
+    "question": "What particulate reading and finding were recorded for FAC-104?",
+    "reference_answer": "FAC-104 recorded 0.19 ppm: Solvent exhaust fan #2 exceeded particulate threshold; operations halted.",
+    "ground_truth": "FAC-104 recorded 0.19 ppm: Solvent exhaust fan #2 exceeded particulate threshold; operations halted.",
+    "relevant_document_ids": [
+      "ocr-insp"
+    ],
+    "relevant_doc_ids": [
+      "ocr-insp"
+    ],
+    "relevant_pages": [
+      4
+    ],
+    "relevant_chunk_ids": [
+      "ocr-insp-p4-ocr"
+    ],
+    "ground_truth_context": [
+      "[OCR] Facility FAC-104 inspected on 2025-02-17. Status: FAILED. Air particulate reading: 0.19 ppm. Notes: Solvent exhaust fan #2 exceeded particulate threshold; operations halted."
+    ],
+    "reference_contexts": [
+      "[OCR] Facility FAC-104 inspected on 2025-02-17. Status: FAILED. Air particulate reading: 0.19 ppm. Notes: Solvent exhaust fan #2 exceeded particulate threshold; operations halted."
+    ],
+    "expected_sources": [
+      {
+        "source_file": "scanned_safety_inspections_2025.pdf",
+        "page": 4
+      }
+    ],
+    "category": "scanned_document",
+    "difficulty": "medium"
+  },
+  {
+    "id": "eval-061",
+    "question": "Which facility inspection recorded particulate reading 0.19 ppm?",
+    "reference_answer": "Facility FAC-104 on 2025-02-17 recorded 0.19 ppm (FAILED).",
+    "ground_truth": "Facility FAC-104 on 2025-02-17 recorded 0.19 ppm (FAILED).",
+    "relevant_document_ids": [
+      "ocr-insp"
+    ],
+    "relevant_doc_ids": [
+      "ocr-insp"
+    ],
+    "relevant_pages": [
+      4
+    ],
+    "relevant_chunk_ids": [
+      "ocr-insp-p4-ocr"
+    ],
+    "ground_truth_context": [
+      "[OCR] Facility FAC-104 inspected on 2025-02-17. Status: FAILED. Air particulate reading: 0.19 ppm. Notes: Solvent exhaust fan #2 exceeded particulate threshold; operations halted."
+    ],
+    "reference_contexts": [
+      "[OCR] Facility FAC-104 inspected on 2025-02-17. Status: FAILED. Air particulate reading: 0.19 ppm. Notes: Solvent exhaust fan #2 exceeded particulate threshold; operations halted."
+    ],
+    "expected_sources": [
+      {
+        "source_file": "scanned_safety_inspections_2025.pdf",
+        "page": 4
+      }
+    ],
+    "category": "scanned_document",
+    "difficulty": "medium"
+  },
+  {
+    "id": "eval-062",
+    "question": "What was the inspection status and date for facility FAC-105?",
+    "reference_answer": "Facility FAC-105 received status PASSED on 2025-03-02.",
+    "ground_truth": "Facility FAC-105 received status PASSED on 2025-03-02.",
+    "relevant_document_ids": [
+      "ocr-insp"
+    ],
+    "relevant_doc_ids": [
+      "ocr-insp"
+    ],
+    "relevant_pages": [
+      5
+    ],
+    "relevant_chunk_ids": [
+      "ocr-insp-p5-ocr"
+    ],
+    "ground_truth_context": [
+      "[OCR] Facility FAC-105 inspected on 2025-03-02. Status: PASSED. Air particulate reading: 0.03 ppm. Notes: Fire suppression hydrostatic valve inspected and sealed by inspector R. Patel."
+    ],
+    "reference_contexts": [
+      "[OCR] Facility FAC-105 inspected on 2025-03-02. Status: PASSED. Air particulate reading: 0.03 ppm. Notes: Fire suppression hydrostatic valve inspected and sealed by inspector R. Patel."
+    ],
+    "expected_sources": [
+      {
+        "source_file": "scanned_safety_inspections_2025.pdf",
+        "page": 5
+      }
+    ],
+    "category": "scanned_document",
+    "difficulty": "easy"
+  },
+  {
+    "id": "eval-063",
+    "question": "What particulate reading and finding were recorded for FAC-105?",
+    "reference_answer": "FAC-105 recorded 0.03 ppm: Fire suppression hydrostatic valve inspected and sealed by inspector R. Patel.",
+    "ground_truth": "FAC-105 recorded 0.03 ppm: Fire suppression hydrostatic valve inspected and sealed by inspector R. Patel.",
+    "relevant_document_ids": [
+      "ocr-insp"
+    ],
+    "relevant_doc_ids": [
+      "ocr-insp"
+    ],
+    "relevant_pages": [
+      5
+    ],
+    "relevant_chunk_ids": [
+      "ocr-insp-p5-ocr"
+    ],
+    "ground_truth_context": [
+      "[OCR] Facility FAC-105 inspected on 2025-03-02. Status: PASSED. Air particulate reading: 0.03 ppm. Notes: Fire suppression hydrostatic valve inspected and sealed by inspector R. Patel."
+    ],
+    "reference_contexts": [
+      "[OCR] Facility FAC-105 inspected on 2025-03-02. Status: PASSED. Air particulate reading: 0.03 ppm. Notes: Fire suppression hydrostatic valve inspected and sealed by inspector R. Patel."
+    ],
+    "expected_sources": [
+      {
+        "source_file": "scanned_safety_inspections_2025.pdf",
+        "page": 5
+      }
+    ],
+    "category": "scanned_document",
+    "difficulty": "medium"
+  },
+  {
+    "id": "eval-064",
+    "question": "Which facility inspection recorded particulate reading 0.03 ppm?",
+    "reference_answer": "Facility FAC-105 on 2025-03-02 recorded 0.03 ppm (PASSED).",
+    "ground_truth": "Facility FAC-105 on 2025-03-02 recorded 0.03 ppm (PASSED).",
+    "relevant_document_ids": [
+      "ocr-insp"
+    ],
+    "relevant_doc_ids": [
+      "ocr-insp"
+    ],
+    "relevant_pages": [
+      5
+    ],
+    "relevant_chunk_ids": [
+      "ocr-insp-p5-ocr"
+    ],
+    "ground_truth_context": [
+      "[OCR] Facility FAC-105 inspected on 2025-03-02. Status: PASSED. Air particulate reading: 0.03 ppm. Notes: Fire suppression hydrostatic valve inspected and sealed by inspector R. Patel."
+    ],
+    "reference_contexts": [
+      "[OCR] Facility FAC-105 inspected on 2025-03-02. Status: PASSED. Air particulate reading: 0.03 ppm. Notes: Fire suppression hydrostatic valve inspected and sealed by inspector R. Patel."
+    ],
+    "expected_sources": [
+      {
+        "source_file": "scanned_safety_inspections_2025.pdf",
+        "page": 5
+      }
+    ],
+    "category": "scanned_document",
+    "difficulty": "medium"
+  },
+  {
+    "id": "eval-065",
+    "question": "What was the inspection status and date for facility FAC-106?",
+    "reference_answer": "Facility FAC-106 received status PASSED on 2025-03-19.",
+    "ground_truth": "Facility FAC-106 received status PASSED on 2025-03-19.",
+    "relevant_document_ids": [
+      "ocr-insp"
+    ],
+    "relevant_doc_ids": [
+      "ocr-insp"
+    ],
+    "relevant_pages": [
+      6
+    ],
+    "relevant_chunk_ids": [
+      "ocr-insp-p6-ocr"
+    ],
+    "ground_truth_context": [
+      "[OCR] Facility FAC-106 inspected on 2025-03-19. Status: PASSED. Air particulate reading: 0.02 ppm. Notes: Server room UPS batteries tested at 98.4% rated capacity."
+    ],
+    "reference_contexts": [
+      "[OCR] Facility FAC-106 inspected on 2025-03-19. Status: PASSED. Air particulate reading: 0.02 ppm. Notes: Server room UPS batteries tested at 98.4% rated capacity."
+    ],
+    "expected_sources": [
+      {
+        "source_file": "scanned_safety_inspections_2025.pdf",
+        "page": 6
+      }
+    ],
+    "category": "scanned_document",
+    "difficulty": "easy"
+  },
+  {
+    "id": "eval-066",
+    "question": "What particulate reading and finding were recorded for FAC-106?",
+    "reference_answer": "FAC-106 recorded 0.02 ppm: Server room UPS batteries tested at 98.4% rated capacity.",
+    "ground_truth": "FAC-106 recorded 0.02 ppm: Server room UPS batteries tested at 98.4% rated capacity.",
+    "relevant_document_ids": [
+      "ocr-insp"
+    ],
+    "relevant_doc_ids": [
+      "ocr-insp"
+    ],
+    "relevant_pages": [
+      6
+    ],
+    "relevant_chunk_ids": [
+      "ocr-insp-p6-ocr"
+    ],
+    "ground_truth_context": [
+      "[OCR] Facility FAC-106 inspected on 2025-03-19. Status: PASSED. Air particulate reading: 0.02 ppm. Notes: Server room UPS batteries tested at 98.4% rated capacity."
+    ],
+    "reference_contexts": [
+      "[OCR] Facility FAC-106 inspected on 2025-03-19. Status: PASSED. Air particulate reading: 0.02 ppm. Notes: Server room UPS batteries tested at 98.4% rated capacity."
+    ],
+    "expected_sources": [
+      {
+        "source_file": "scanned_safety_inspections_2025.pdf",
+        "page": 6
+      }
+    ],
+    "category": "scanned_document",
+    "difficulty": "medium"
+  },
+  {
+    "id": "eval-067",
+    "question": "Which facility inspection recorded particulate reading 0.02 ppm?",
+    "reference_answer": "Facility FAC-106 on 2025-03-19 recorded 0.02 ppm (PASSED).",
+    "ground_truth": "Facility FAC-106 on 2025-03-19 recorded 0.02 ppm (PASSED).",
+    "relevant_document_ids": [
+      "ocr-insp"
+    ],
+    "relevant_doc_ids": [
+      "ocr-insp"
+    ],
+    "relevant_pages": [
+      6
+    ],
+    "relevant_chunk_ids": [
+      "ocr-insp-p6-ocr"
+    ],
+    "ground_truth_context": [
+      "[OCR] Facility FAC-106 inspected on 2025-03-19. Status: PASSED. Air particulate reading: 0.02 ppm. Notes: Server room UPS batteries tested at 98.4% rated capacity."
+    ],
+    "reference_contexts": [
+      "[OCR] Facility FAC-106 inspected on 2025-03-19. Status: PASSED. Air particulate reading: 0.02 ppm. Notes: Server room UPS batteries tested at 98.4% rated capacity."
+    ],
+    "expected_sources": [
+      {
+        "source_file": "scanned_safety_inspections_2025.pdf",
+        "page": 6
+      }
+    ],
+    "category": "scanned_document",
+    "difficulty": "medium"
+  },
+  {
+    "id": "eval-068",
+    "question": "What does Figure 1: Quarterly Revenue Bar Chart show?",
+    "reference_answer": "Bar chart comparing Q1-Q4 2024 revenue rising steadily from 14.2M to 22.4M with Cloud Subscriptions shown as the tallest stacked bar.",
+    "ground_truth": "Bar chart comparing Q1-Q4 2024 revenue rising steadily from 14.2M to 22.4M with Cloud Subscriptions shown as the tallest stacked bar.",
+    "relevant_document_ids": [
+      "visual-deck"
+    ],
+    "relevant_doc_ids": [
+      "visual-deck"
+    ],
+    "relevant_pages": [
+      1
+    ],
+    "relevant_chunk_ids": [
+      "visual-deck-p1-image"
+    ],
+    "ground_truth_context": [
+      "Figure 1: Quarterly Revenue Bar Chart. Bar chart comparing Q1-Q4 2024 revenue rising steadily from 14.2M to 22.4M with Cloud Subscriptions shown as the tallest stacked bar."
+    ],
+    "reference_contexts": [
+      "Figure 1: Quarterly Revenue Bar Chart. Bar chart comparing Q1-Q4 2024 revenue rising steadily from 14.2M to 22.4M with Cloud Subscriptions shown as the tallest stacked bar."
+    ],
+    "expected_sources": [
+      {
+        "source_file": "q4_metrics_and_diagrams.pdf",
+        "page": 1
+      }
+    ],
+    "category": "image_based",
+    "difficulty": "easy"
+  },
+  {
+    "id": "eval-069",
+    "question": "Summarize the quantitative or structural insight in Quarterly Revenue Bar Chart.",
+    "reference_answer": "Bar chart comparing Q1-Q4 2024 revenue rising steadily from 14.2M to 22.4M with Cloud Subscriptions shown as the tallest stacked bar.",
+    "ground_truth": "Bar chart comparing Q1-Q4 2024 revenue rising steadily from 14.2M to 22.4M with Cloud Subscriptions shown as the tallest stacked bar.",
+    "relevant_document_ids": [
+      "visual-deck"
+    ],
+    "relevant_doc_ids": [
+      "visual-deck"
+    ],
+    "relevant_pages": [
+      1
+    ],
+    "relevant_chunk_ids": [
+      "visual-deck-p1-image"
+    ],
+    "ground_truth_context": [
+      "Figure 1: Quarterly Revenue Bar Chart. Bar chart comparing Q1-Q4 2024 revenue rising steadily from 14.2M to 22.4M with Cloud Subscriptions shown as the tallest stacked bar."
+    ],
+    "reference_contexts": [
+      "Figure 1: Quarterly Revenue Bar Chart. Bar chart comparing Q1-Q4 2024 revenue rising steadily from 14.2M to 22.4M with Cloud Subscriptions shown as the tallest stacked bar."
+    ],
+    "expected_sources": [
+      {
+        "source_file": "q4_metrics_and_diagrams.pdf",
+        "page": 1
+      }
+    ],
+    "category": "image_based",
+    "difficulty": "medium"
+  },
+  {
+    "id": "eval-070",
+    "question": "Which figure on page 1 illustrates quarterly revenue bar chart?",
+    "reference_answer": "Figure 1: Quarterly Revenue Bar Chart on page 1: Bar chart comparing Q1-Q4 2024 revenue rising steadily from 14.2M to 22.4M with Cloud Subscriptions shown as the tallest stacked bar.",
+    "ground_truth": "Figure 1: Quarterly Revenue Bar Chart on page 1: Bar chart comparing Q1-Q4 2024 revenue rising steadily from 14.2M to 22.4M with Cloud Subscriptions shown as the tallest stacked bar.",
+    "relevant_document_ids": [
+      "visual-deck"
+    ],
+    "relevant_doc_ids": [
+      "visual-deck"
+    ],
+    "relevant_pages": [
+      1
+    ],
+    "relevant_chunk_ids": [
+      "visual-deck-p1-image"
+    ],
+    "ground_truth_context": [
+      "Figure 1: Quarterly Revenue Bar Chart. Bar chart comparing Q1-Q4 2024 revenue rising steadily from 14.2M to 22.4M with Cloud Subscriptions shown as the tallest stacked bar."
+    ],
+    "reference_contexts": [
+      "Figure 1: Quarterly Revenue Bar Chart. Bar chart comparing Q1-Q4 2024 revenue rising steadily from 14.2M to 22.4M with Cloud Subscriptions shown as the tallest stacked bar."
+    ],
+    "expected_sources": [
+      {
+        "source_file": "q4_metrics_and_diagrams.pdf",
+        "page": 1
+      }
+    ],
+    "category": "image_based",
+    "difficulty": "medium"
+  },
+  {
+    "id": "eval-071",
+    "question": "What does Figure 2: P95 Retrieval Latency Line Plot show?",
+    "reference_answer": "Line graph showing P95 retrieval latency: Dense-only at 14 ms, BM25 at 6 ms, Hybrid RRF at 19 ms, and Hybrid+CrossEncoder at 48 ms.",
+    "ground_truth": "Line graph showing P95 retrieval latency: Dense-only at 14 ms, BM25 at 6 ms, Hybrid RRF at 19 ms, and Hybrid+CrossEncoder at 48 ms.",
+    "relevant_document_ids": [
+      "visual-deck"
+    ],
+    "relevant_doc_ids": [
+      "visual-deck"
+    ],
+    "relevant_pages": [
+      2
+    ],
+    "relevant_chunk_ids": [
+      "visual-deck-p2-image"
+    ],
+    "ground_truth_context": [
+      "Figure 2: P95 Retrieval Latency Line Plot. Line graph showing P95 retrieval latency: Dense-only at 14 ms, BM25 at 6 ms, Hybrid RRF at 19 ms, and Hybrid+CrossEncoder at 48 ms."
+    ],
+    "reference_contexts": [
+      "Figure 2: P95 Retrieval Latency Line Plot. Line graph showing P95 retrieval latency: Dense-only at 14 ms, BM25 at 6 ms, Hybrid RRF at 19 ms, and Hybrid+CrossEncoder at 48 ms."
+    ],
+    "expected_sources": [
+      {
+        "source_file": "q4_metrics_and_diagrams.pdf",
+        "page": 2
+      }
+    ],
+    "category": "image_based",
+    "difficulty": "easy"
+  },
+  {
+    "id": "eval-072",
+    "question": "Summarize the quantitative or structural insight in P95 Retrieval Latency Line Plot.",
+    "reference_answer": "Line graph showing P95 retrieval latency: Dense-only at 14 ms, BM25 at 6 ms, Hybrid RRF at 19 ms, and Hybrid+CrossEncoder at 48 ms.",
+    "ground_truth": "Line graph showing P95 retrieval latency: Dense-only at 14 ms, BM25 at 6 ms, Hybrid RRF at 19 ms, and Hybrid+CrossEncoder at 48 ms.",
+    "relevant_document_ids": [
+      "visual-deck"
+    ],
+    "relevant_doc_ids": [
+      "visual-deck"
+    ],
+    "relevant_pages": [
+      2
+    ],
+    "relevant_chunk_ids": [
+      "visual-deck-p2-image"
+    ],
+    "ground_truth_context": [
+      "Figure 2: P95 Retrieval Latency Line Plot. Line graph showing P95 retrieval latency: Dense-only at 14 ms, BM25 at 6 ms, Hybrid RRF at 19 ms, and Hybrid+CrossEncoder at 48 ms."
+    ],
+    "reference_contexts": [
+      "Figure 2: P95 Retrieval Latency Line Plot. Line graph showing P95 retrieval latency: Dense-only at 14 ms, BM25 at 6 ms, Hybrid RRF at 19 ms, and Hybrid+CrossEncoder at 48 ms."
+    ],
+    "expected_sources": [
+      {
+        "source_file": "q4_metrics_and_diagrams.pdf",
+        "page": 2
+      }
+    ],
+    "category": "image_based",
+    "difficulty": "medium"
+  },
+  {
+    "id": "eval-073",
+    "question": "Which figure on page 2 illustrates p95 retrieval latency line plot?",
+    "reference_answer": "Figure 2: P95 Retrieval Latency Line Plot on page 2: Line graph showing P95 retrieval latency: Dense-only at 14 ms, BM25 at 6 ms, Hybrid RRF at 19 ms, and Hybrid+CrossEncoder at 48 ms.",
+    "ground_truth": "Figure 2: P95 Retrieval Latency Line Plot on page 2: Line graph showing P95 retrieval latency: Dense-only at 14 ms, BM25 at 6 ms, Hybrid RRF at 19 ms, and Hybrid+CrossEncoder at 48 ms.",
+    "relevant_document_ids": [
+      "visual-deck"
+    ],
+    "relevant_doc_ids": [
+      "visual-deck"
+    ],
+    "relevant_pages": [
+      2
+    ],
+    "relevant_chunk_ids": [
+      "visual-deck-p2-image"
+    ],
+    "ground_truth_context": [
+      "Figure 2: P95 Retrieval Latency Line Plot. Line graph showing P95 retrieval latency: Dense-only at 14 ms, BM25 at 6 ms, Hybrid RRF at 19 ms, and Hybrid+CrossEncoder at 48 ms."
+    ],
+    "reference_contexts": [
+      "Figure 2: P95 Retrieval Latency Line Plot. Line graph showing P95 retrieval latency: Dense-only at 14 ms, BM25 at 6 ms, Hybrid RRF at 19 ms, and Hybrid+CrossEncoder at 48 ms."
+    ],
+    "expected_sources": [
+      {
+        "source_file": "q4_metrics_and_diagrams.pdf",
+        "page": 2
+      }
+    ],
+    "category": "image_based",
+    "difficulty": "medium"
+  },
+  {
+    "id": "eval-074",
+    "question": "What does Figure 3: LangGraph ReAct State Diagram show?",
+    "reference_answer": "Architecture diagram showing User Query entering Agent node, conditional edge to ToolNode (retrieve, compare, tables, images, verify), looping back to Agent until END.",
+    "ground_truth": "Architecture diagram showing User Query entering Agent node, conditional edge to ToolNode (retrieve, compare, tables, images, verify), looping back to Agent until END.",
+    "relevant_document_ids": [
+      "visual-deck"
+    ],
+    "relevant_doc_ids": [
+      "visual-deck"
+    ],
+    "relevant_pages": [
+      3
+    ],
+    "relevant_chunk_ids": [
+      "visual-deck-p3-image"
+    ],
+    "ground_truth_context": [
+      "Figure 3: LangGraph ReAct State Diagram. Architecture diagram showing User Query entering Agent node, conditional edge to ToolNode (retrieve, compare, tables, images, verify), looping back to Agent until END."
+    ],
+    "reference_contexts": [
+      "Figure 3: LangGraph ReAct State Diagram. Architecture diagram showing User Query entering Agent node, conditional edge to ToolNode (retrieve, compare, tables, images, verify), looping back to Agent until END."
+    ],
+    "expected_sources": [
+      {
+        "source_file": "q4_metrics_and_diagrams.pdf",
+        "page": 3
+      }
+    ],
+    "category": "image_based",
+    "difficulty": "easy"
+  },
+  {
+    "id": "eval-075",
+    "question": "Summarize the quantitative or structural insight in LangGraph ReAct State Diagram.",
+    "reference_answer": "Architecture diagram showing User Query entering Agent node, conditional edge to ToolNode (retrieve, compare, tables, images, verify), looping back to Agent until END.",
+    "ground_truth": "Architecture diagram showing User Query entering Agent node, conditional edge to ToolNode (retrieve, compare, tables, images, verify), looping back to Agent until END.",
+    "relevant_document_ids": [
+      "visual-deck"
+    ],
+    "relevant_doc_ids": [
+      "visual-deck"
+    ],
+    "relevant_pages": [
+      3
+    ],
+    "relevant_chunk_ids": [
+      "visual-deck-p3-image"
+    ],
+    "ground_truth_context": [
+      "Figure 3: LangGraph ReAct State Diagram. Architecture diagram showing User Query entering Agent node, conditional edge to ToolNode (retrieve, compare, tables, images, verify), looping back to Agent until END."
+    ],
+    "reference_contexts": [
+      "Figure 3: LangGraph ReAct State Diagram. Architecture diagram showing User Query entering Agent node, conditional edge to ToolNode (retrieve, compare, tables, images, verify), looping back to Agent until END."
+    ],
+    "expected_sources": [
+      {
+        "source_file": "q4_metrics_and_diagrams.pdf",
+        "page": 3
+      }
+    ],
+    "category": "image_based",
+    "difficulty": "medium"
+  },
+  {
+    "id": "eval-076",
+    "question": "Which figure on page 3 illustrates langgraph react state diagram?",
+    "reference_answer": "Figure 3: LangGraph ReAct State Diagram on page 3: Architecture diagram showing User Query entering Agent node, conditional edge to ToolNode (retrieve, compare, tables, images, verify), looping back to Agent until END.",
+    "ground_truth": "Figure 3: LangGraph ReAct State Diagram on page 3: Architecture diagram showing User Query entering Agent node, conditional edge to ToolNode (retrieve, compare, tables, images, verify), looping back to Agent until END.",
+    "relevant_document_ids": [
+      "visual-deck"
+    ],
+    "relevant_doc_ids": [
+      "visual-deck"
+    ],
+    "relevant_pages": [
+      3
+    ],
+    "relevant_chunk_ids": [
+      "visual-deck-p3-image"
+    ],
+    "ground_truth_context": [
+      "Figure 3: LangGraph ReAct State Diagram. Architecture diagram showing User Query entering Agent node, conditional edge to ToolNode (retrieve, compare, tables, images, verify), looping back to Agent until END."
+    ],
+    "reference_contexts": [
+      "Figure 3: LangGraph ReAct State Diagram. Architecture diagram showing User Query entering Agent node, conditional edge to ToolNode (retrieve, compare, tables, images, verify), looping back to Agent until END."
+    ],
+    "expected_sources": [
+      {
+        "source_file": "q4_metrics_and_diagrams.pdf",
+        "page": 3
+      }
+    ],
+    "category": "image_based",
+    "difficulty": "medium"
+  },
+  {
+    "id": "eval-077",
+    "question": "What does Figure 4: Multi-Tenant Isolation Schematic show?",
+    "reference_answer": "Diagram illustrating User A accessing only Tenant A chunks in pgvector and Redis while User B requests are isolated to Tenant B.",
+    "ground_truth": "Diagram illustrating User A accessing only Tenant A chunks in pgvector and Redis while User B requests are isolated to Tenant B.",
+    "relevant_document_ids": [
+      "visual-deck"
+    ],
+    "relevant_doc_ids": [
+      "visual-deck"
+    ],
+    "relevant_pages": [
+      4
+    ],
+    "relevant_chunk_ids": [
+      "visual-deck-p4-image"
+    ],
+    "ground_truth_context": [
+      "Figure 4: Multi-Tenant Isolation Schematic. Diagram illustrating User A accessing only Tenant A chunks in pgvector and Redis while User B requests are isolated to Tenant B."
+    ],
+    "reference_contexts": [
+      "Figure 4: Multi-Tenant Isolation Schematic. Diagram illustrating User A accessing only Tenant A chunks in pgvector and Redis while User B requests are isolated to Tenant B."
+    ],
+    "expected_sources": [
+      {
+        "source_file": "q4_metrics_and_diagrams.pdf",
+        "page": 4
+      }
+    ],
+    "category": "image_based",
+    "difficulty": "easy"
+  },
+  {
+    "id": "eval-078",
+    "question": "Summarize the quantitative or structural insight in Multi-Tenant Isolation Schematic.",
+    "reference_answer": "Diagram illustrating User A accessing only Tenant A chunks in pgvector and Redis while User B requests are isolated to Tenant B.",
+    "ground_truth": "Diagram illustrating User A accessing only Tenant A chunks in pgvector and Redis while User B requests are isolated to Tenant B.",
+    "relevant_document_ids": [
+      "visual-deck"
+    ],
+    "relevant_doc_ids": [
+      "visual-deck"
+    ],
+    "relevant_pages": [
+      4
+    ],
+    "relevant_chunk_ids": [
+      "visual-deck-p4-image"
+    ],
+    "ground_truth_context": [
+      "Figure 4: Multi-Tenant Isolation Schematic. Diagram illustrating User A accessing only Tenant A chunks in pgvector and Redis while User B requests are isolated to Tenant B."
+    ],
+    "reference_contexts": [
+      "Figure 4: Multi-Tenant Isolation Schematic. Diagram illustrating User A accessing only Tenant A chunks in pgvector and Redis while User B requests are isolated to Tenant B."
+    ],
+    "expected_sources": [
+      {
+        "source_file": "q4_metrics_and_diagrams.pdf",
+        "page": 4
+      }
+    ],
+    "category": "image_based",
+    "difficulty": "medium"
+  },
+  {
+    "id": "eval-079",
+    "question": "Which figure on page 4 illustrates multi-tenant isolation schematic?",
+    "reference_answer": "Figure 4: Multi-Tenant Isolation Schematic on page 4: Diagram illustrating User A accessing only Tenant A chunks in pgvector and Redis while User B requests are isolated to Tenant B.",
+    "ground_truth": "Figure 4: Multi-Tenant Isolation Schematic on page 4: Diagram illustrating User A accessing only Tenant A chunks in pgvector and Redis while User B requests are isolated to Tenant B.",
+    "relevant_document_ids": [
+      "visual-deck"
+    ],
+    "relevant_doc_ids": [
+      "visual-deck"
+    ],
+    "relevant_pages": [
+      4
+    ],
+    "relevant_chunk_ids": [
+      "visual-deck-p4-image"
+    ],
+    "ground_truth_context": [
+      "Figure 4: Multi-Tenant Isolation Schematic. Diagram illustrating User A accessing only Tenant A chunks in pgvector and Redis while User B requests are isolated to Tenant B."
+    ],
+    "reference_contexts": [
+      "Figure 4: Multi-Tenant Isolation Schematic. Diagram illustrating User A accessing only Tenant A chunks in pgvector and Redis while User B requests are isolated to Tenant B."
+    ],
+    "expected_sources": [
+      {
+        "source_file": "q4_metrics_and_diagrams.pdf",
+        "page": 4
+      }
+    ],
+    "category": "image_based",
+    "difficulty": "medium"
+  },
+  {
+    "id": "eval-080",
+    "question": "What does Figure 5: OCR Confidence Heatmap show?",
+    "reference_answer": "Heatmap across 120 scanned pages showing 94% of pages achieving >0.92 OCR confidence after grayscale deskew and Otsu thresholding.",
+    "ground_truth": "Heatmap across 120 scanned pages showing 94% of pages achieving >0.92 OCR confidence after grayscale deskew and Otsu thresholding.",
+    "relevant_document_ids": [
+      "visual-deck"
+    ],
+    "relevant_doc_ids": [
+      "visual-deck"
+    ],
+    "relevant_pages": [
+      5
+    ],
+    "relevant_chunk_ids": [
+      "visual-deck-p5-image"
+    ],
+    "ground_truth_context": [
+      "Figure 5: OCR Confidence Heatmap. Heatmap across 120 scanned pages showing 94% of pages achieving >0.92 OCR confidence after grayscale deskew and Otsu thresholding."
+    ],
+    "reference_contexts": [
+      "Figure 5: OCR Confidence Heatmap. Heatmap across 120 scanned pages showing 94% of pages achieving >0.92 OCR confidence after grayscale deskew and Otsu thresholding."
+    ],
+    "expected_sources": [
+      {
+        "source_file": "q4_metrics_and_diagrams.pdf",
+        "page": 5
+      }
+    ],
+    "category": "image_based",
+    "difficulty": "easy"
+  },
+  {
+    "id": "eval-081",
+    "question": "Summarize the quantitative or structural insight in OCR Confidence Heatmap.",
+    "reference_answer": "Heatmap across 120 scanned pages showing 94% of pages achieving >0.92 OCR confidence after grayscale deskew and Otsu thresholding.",
+    "ground_truth": "Heatmap across 120 scanned pages showing 94% of pages achieving >0.92 OCR confidence after grayscale deskew and Otsu thresholding.",
+    "relevant_document_ids": [
+      "visual-deck"
+    ],
+    "relevant_doc_ids": [
+      "visual-deck"
+    ],
+    "relevant_pages": [
+      5
+    ],
+    "relevant_chunk_ids": [
+      "visual-deck-p5-image"
+    ],
+    "ground_truth_context": [
+      "Figure 5: OCR Confidence Heatmap. Heatmap across 120 scanned pages showing 94% of pages achieving >0.92 OCR confidence after grayscale deskew and Otsu thresholding."
+    ],
+    "reference_contexts": [
+      "Figure 5: OCR Confidence Heatmap. Heatmap across 120 scanned pages showing 94% of pages achieving >0.92 OCR confidence after grayscale deskew and Otsu thresholding."
+    ],
+    "expected_sources": [
+      {
+        "source_file": "q4_metrics_and_diagrams.pdf",
+        "page": 5
+      }
+    ],
+    "category": "image_based",
+    "difficulty": "medium"
+  },
+  {
+    "id": "eval-082",
+    "question": "Which figure on page 5 illustrates ocr confidence heatmap?",
+    "reference_answer": "Figure 5: OCR Confidence Heatmap on page 5: Heatmap across 120 scanned pages showing 94% of pages achieving >0.92 OCR confidence after grayscale deskew and Otsu thresholding.",
+    "ground_truth": "Figure 5: OCR Confidence Heatmap on page 5: Heatmap across 120 scanned pages showing 94% of pages achieving >0.92 OCR confidence after grayscale deskew and Otsu thresholding.",
+    "relevant_document_ids": [
+      "visual-deck"
+    ],
+    "relevant_doc_ids": [
+      "visual-deck"
+    ],
+    "relevant_pages": [
+      5
+    ],
+    "relevant_chunk_ids": [
+      "visual-deck-p5-image"
+    ],
+    "ground_truth_context": [
+      "Figure 5: OCR Confidence Heatmap. Heatmap across 120 scanned pages showing 94% of pages achieving >0.92 OCR confidence after grayscale deskew and Otsu thresholding."
+    ],
+    "reference_contexts": [
+      "Figure 5: OCR Confidence Heatmap. Heatmap across 120 scanned pages showing 94% of pages achieving >0.92 OCR confidence after grayscale deskew and Otsu thresholding."
+    ],
+    "expected_sources": [
+      {
+        "source_file": "q4_metrics_and_diagrams.pdf",
+        "page": 5
+      }
+    ],
+    "category": "image_based",
+    "difficulty": "medium"
+  },
+  {
+    "id": "eval-083",
+    "question": "What does Figure 6: Embedding Recall@5 Comparison show?",
+    "reference_answer": "Grouped column chart showing Recall@5 improving from 0.71 (BM25) and 0.76 (Dense) to 0.85 (Hybrid RRF) and 0.91 (Hybrid + Reranker).",
+    "ground_truth": "Grouped column chart showing Recall@5 improving from 0.71 (BM25) and 0.76 (Dense) to 0.85 (Hybrid RRF) and 0.91 (Hybrid + Reranker).",
+    "relevant_document_ids": [
+      "visual-deck"
+    ],
+    "relevant_doc_ids": [
+      "visual-deck"
+    ],
+    "relevant_pages": [
+      6
+    ],
+    "relevant_chunk_ids": [
+      "visual-deck-p6-image"
+    ],
+    "ground_truth_context": [
+      "Figure 6: Embedding Recall@5 Comparison. Grouped column chart showing Recall@5 improving from 0.71 (BM25) and 0.76 (Dense) to 0.85 (Hybrid RRF) and 0.91 (Hybrid + Reranker)."
+    ],
+    "reference_contexts": [
+      "Figure 6: Embedding Recall@5 Comparison. Grouped column chart showing Recall@5 improving from 0.71 (BM25) and 0.76 (Dense) to 0.85 (Hybrid RRF) and 0.91 (Hybrid + Reranker)."
+    ],
+    "expected_sources": [
+      {
+        "source_file": "q4_metrics_and_diagrams.pdf",
+        "page": 6
+      }
+    ],
+    "category": "image_based",
+    "difficulty": "easy"
+  },
+  {
+    "id": "eval-084",
+    "question": "Summarize the quantitative or structural insight in Embedding Recall@5 Comparison.",
+    "reference_answer": "Grouped column chart showing Recall@5 improving from 0.71 (BM25) and 0.76 (Dense) to 0.85 (Hybrid RRF) and 0.91 (Hybrid + Reranker).",
+    "ground_truth": "Grouped column chart showing Recall@5 improving from 0.71 (BM25) and 0.76 (Dense) to 0.85 (Hybrid RRF) and 0.91 (Hybrid + Reranker).",
+    "relevant_document_ids": [
+      "visual-deck"
+    ],
+    "relevant_doc_ids": [
+      "visual-deck"
+    ],
+    "relevant_pages": [
+      6
+    ],
+    "relevant_chunk_ids": [
+      "visual-deck-p6-image"
+    ],
+    "ground_truth_context": [
+      "Figure 6: Embedding Recall@5 Comparison. Grouped column chart showing Recall@5 improving from 0.71 (BM25) and 0.76 (Dense) to 0.85 (Hybrid RRF) and 0.91 (Hybrid + Reranker)."
+    ],
+    "reference_contexts": [
+      "Figure 6: Embedding Recall@5 Comparison. Grouped column chart showing Recall@5 improving from 0.71 (BM25) and 0.76 (Dense) to 0.85 (Hybrid RRF) and 0.91 (Hybrid + Reranker)."
+    ],
+    "expected_sources": [
+      {
+        "source_file": "q4_metrics_and_diagrams.pdf",
+        "page": 6
+      }
+    ],
+    "category": "image_based",
+    "difficulty": "medium"
+  },
+  {
+    "id": "eval-085",
+    "question": "Which figure on page 6 illustrates embedding recall@5 comparison?",
+    "reference_answer": "Figure 6: Embedding Recall@5 Comparison on page 6: Grouped column chart showing Recall@5 improving from 0.71 (BM25) and 0.76 (Dense) to 0.85 (Hybrid RRF) and 0.91 (Hybrid + Reranker).",
+    "ground_truth": "Figure 6: Embedding Recall@5 Comparison on page 6: Grouped column chart showing Recall@5 improving from 0.71 (BM25) and 0.76 (Dense) to 0.85 (Hybrid RRF) and 0.91 (Hybrid + Reranker).",
+    "relevant_document_ids": [
+      "visual-deck"
+    ],
+    "relevant_doc_ids": [
+      "visual-deck"
+    ],
+    "relevant_pages": [
+      6
+    ],
+    "relevant_chunk_ids": [
+      "visual-deck-p6-image"
+    ],
+    "ground_truth_context": [
+      "Figure 6: Embedding Recall@5 Comparison. Grouped column chart showing Recall@5 improving from 0.71 (BM25) and 0.76 (Dense) to 0.85 (Hybrid RRF) and 0.91 (Hybrid + Reranker)."
+    ],
+    "reference_contexts": [
+      "Figure 6: Embedding Recall@5 Comparison. Grouped column chart showing Recall@5 improving from 0.71 (BM25) and 0.76 (Dense) to 0.85 (Hybrid RRF) and 0.91 (Hybrid + Reranker)."
+    ],
+    "expected_sources": [
+      {
+        "source_file": "q4_metrics_and_diagrams.pdf",
+        "page": 6
+      }
+    ],
+    "category": "image_based",
+    "difficulty": "medium"
+  },
+  {
+    "id": "eval-086",
+    "question": "What is the policy regarding sla uptime?",
+    "reference_answer": "Enterprise tier guarantees 99.95% monthly API availability excluding scheduled 2-hour Sunday maintenance windows.",
+    "ground_truth": "Enterprise tier guarantees 99.95% monthly API availability excluding scheduled 2-hour Sunday maintenance windows.",
+    "relevant_document_ids": [
+      "sec-policy"
+    ],
+    "relevant_doc_ids": [
+      "sec-policy"
+    ],
+    "relevant_pages": [
+      1
+    ],
+    "relevant_chunk_ids": [
+      "sec-policy-p1-text"
+    ],
+    "ground_truth_context": [
+      "Enterprise tier guarantees 99.95% monthly API availability excluding scheduled 2-hour Sunday maintenance windows."
+    ],
+    "reference_contexts": [
+      "Enterprise tier guarantees 99.95% monthly API availability excluding scheduled 2-hour Sunday maintenance windows."
+    ],
+    "expected_sources": [
+      {
+        "source_file": "enterprise_security_and_sla.pdf",
+        "page": 1
+      }
+    ],
+    "category": "direct_factual",
+    "difficulty": "easy"
+  },
+  {
+    "id": "eval-087",
+    "question": "What specific numerical SLA or compliance requirement applies to sla uptime?",
+    "reference_answer": "Enterprise tier guarantees 99.95% monthly API availability excluding scheduled 2-hour Sunday maintenance windows.",
+    "ground_truth": "Enterprise tier guarantees 99.95% monthly API availability excluding scheduled 2-hour Sunday maintenance windows.",
+    "relevant_document_ids": [
+      "sec-policy"
+    ],
+    "relevant_doc_ids": [
+      "sec-policy"
+    ],
+    "relevant_pages": [
+      1
+    ],
+    "relevant_chunk_ids": [
+      "sec-policy-p1-text"
+    ],
+    "ground_truth_context": [
+      "Enterprise tier guarantees 99.95% monthly API availability excluding scheduled 2-hour Sunday maintenance windows."
+    ],
+    "reference_contexts": [
+      "Enterprise tier guarantees 99.95% monthly API availability excluding scheduled 2-hour Sunday maintenance windows."
+    ],
+    "expected_sources": [
+      {
+        "source_file": "enterprise_security_and_sla.pdf",
+        "page": 1
+      }
+    ],
+    "category": "direct_factual",
+    "difficulty": "medium"
+  },
+  {
+    "id": "eval-088",
+    "question": "What is the policy regarding data retention?",
+    "reference_answer": "Uploaded customer documents are encrypted with AES-256 at rest and purged within 30 days of tenant deletion.",
+    "ground_truth": "Uploaded customer documents are encrypted with AES-256 at rest and purged within 30 days of tenant deletion.",
+    "relevant_document_ids": [
+      "sec-policy"
+    ],
+    "relevant_doc_ids": [
+      "sec-policy"
+    ],
+    "relevant_pages": [
+      2
+    ],
+    "relevant_chunk_ids": [
+      "sec-policy-p2-text"
+    ],
+    "ground_truth_context": [
+      "Uploaded customer documents are encrypted with AES-256 at rest and purged within 30 days of tenant deletion."
+    ],
+    "reference_contexts": [
+      "Uploaded customer documents are encrypted with AES-256 at rest and purged within 30 days of tenant deletion."
+    ],
+    "expected_sources": [
+      {
+        "source_file": "enterprise_security_and_sla.pdf",
+        "page": 2
+      }
+    ],
+    "category": "direct_factual",
+    "difficulty": "easy"
+  },
+  {
+    "id": "eval-089",
+    "question": "What specific numerical SLA or compliance requirement applies to data retention?",
+    "reference_answer": "Uploaded customer documents are encrypted with AES-256 at rest and purged within 30 days of tenant deletion.",
+    "ground_truth": "Uploaded customer documents are encrypted with AES-256 at rest and purged within 30 days of tenant deletion.",
+    "relevant_document_ids": [
+      "sec-policy"
+    ],
+    "relevant_doc_ids": [
+      "sec-policy"
+    ],
+    "relevant_pages": [
+      2
+    ],
+    "relevant_chunk_ids": [
+      "sec-policy-p2-text"
+    ],
+    "ground_truth_context": [
+      "Uploaded customer documents are encrypted with AES-256 at rest and purged within 30 days of tenant deletion."
+    ],
+    "reference_contexts": [
+      "Uploaded customer documents are encrypted with AES-256 at rest and purged within 30 days of tenant deletion."
+    ],
+    "expected_sources": [
+      {
+        "source_file": "enterprise_security_and_sla.pdf",
+        "page": 2
+      }
+    ],
+    "category": "direct_factual",
+    "difficulty": "medium"
+  },
+  {
+    "id": "eval-090",
+    "question": "What is the policy regarding audit logging?",
+    "reference_answer": "Every document ingestion, deletion, and retrieval event logs user_id, tenant_id, timestamp, and document_id for 365 days.",
+    "ground_truth": "Every document ingestion, deletion, and retrieval event logs user_id, tenant_id, timestamp, and document_id for 365 days.",
+    "relevant_document_ids": [
+      "sec-policy"
+    ],
+    "relevant_doc_ids": [
+      "sec-policy"
+    ],
+    "relevant_pages": [
+      3
+    ],
+    "relevant_chunk_ids": [
+      "sec-policy-p3-text"
+    ],
+    "ground_truth_context": [
+      "Every document ingestion, deletion, and retrieval event logs user_id, tenant_id, timestamp, and document_id for 365 days."
+    ],
+    "reference_contexts": [
+      "Every document ingestion, deletion, and retrieval event logs user_id, tenant_id, timestamp, and document_id for 365 days."
+    ],
+    "expected_sources": [
+      {
+        "source_file": "enterprise_security_and_sla.pdf",
+        "page": 3
+      }
+    ],
+    "category": "direct_factual",
+    "difficulty": "easy"
+  },
+  {
+    "id": "eval-091",
+    "question": "What specific numerical SLA or compliance requirement applies to audit logging?",
+    "reference_answer": "Every document ingestion, deletion, and retrieval event logs user_id, tenant_id, timestamp, and document_id for 365 days.",
+    "ground_truth": "Every document ingestion, deletion, and retrieval event logs user_id, tenant_id, timestamp, and document_id for 365 days.",
+    "relevant_document_ids": [
+      "sec-policy"
+    ],
+    "relevant_doc_ids": [
+      "sec-policy"
+    ],
+    "relevant_pages": [
+      3
+    ],
+    "relevant_chunk_ids": [
+      "sec-policy-p3-text"
+    ],
+    "ground_truth_context": [
+      "Every document ingestion, deletion, and retrieval event logs user_id, tenant_id, timestamp, and document_id for 365 days."
+    ],
+    "reference_contexts": [
+      "Every document ingestion, deletion, and retrieval event logs user_id, tenant_id, timestamp, and document_id for 365 days."
+    ],
+    "expected_sources": [
+      {
+        "source_file": "enterprise_security_and_sla.pdf",
+        "page": 3
+      }
+    ],
+    "category": "direct_factual",
+    "difficulty": "medium"
+  },
+  {
+    "id": "eval-092",
+    "question": "What is the policy regarding access control?",
+    "reference_answer": "Production deployments mandate JWT Bearer or X-API-Key authentication with HMAC constant-time digest verification.",
+    "ground_truth": "Production deployments mandate JWT Bearer or X-API-Key authentication with HMAC constant-time digest verification.",
+    "relevant_document_ids": [
+      "sec-policy"
+    ],
+    "relevant_doc_ids": [
+      "sec-policy"
+    ],
+    "relevant_pages": [
+      4
+    ],
+    "relevant_chunk_ids": [
+      "sec-policy-p4-text"
+    ],
+    "ground_truth_context": [
+      "Production deployments mandate JWT Bearer or X-API-Key authentication with HMAC constant-time digest verification."
+    ],
+    "reference_contexts": [
+      "Production deployments mandate JWT Bearer or X-API-Key authentication with HMAC constant-time digest verification."
+    ],
+    "expected_sources": [
+      {
+        "source_file": "enterprise_security_and_sla.pdf",
+        "page": 4
+      }
+    ],
+    "category": "direct_factual",
+    "difficulty": "easy"
+  },
+  {
+    "id": "eval-093",
+    "question": "What specific numerical SLA or compliance requirement applies to access control?",
+    "reference_answer": "Production deployments mandate JWT Bearer or X-API-Key authentication with HMAC constant-time digest verification.",
+    "ground_truth": "Production deployments mandate JWT Bearer or X-API-Key authentication with HMAC constant-time digest verification.",
+    "relevant_document_ids": [
+      "sec-policy"
+    ],
+    "relevant_doc_ids": [
+      "sec-policy"
+    ],
+    "relevant_pages": [
+      4
+    ],
+    "relevant_chunk_ids": [
+      "sec-policy-p4-text"
+    ],
+    "ground_truth_context": [
+      "Production deployments mandate JWT Bearer or X-API-Key authentication with HMAC constant-time digest verification."
+    ],
+    "reference_contexts": [
+      "Production deployments mandate JWT Bearer or X-API-Key authentication with HMAC constant-time digest verification."
+    ],
+    "expected_sources": [
+      {
+        "source_file": "enterprise_security_and_sla.pdf",
+        "page": 4
+      }
+    ],
+    "category": "direct_factual",
+    "difficulty": "medium"
+  },
+  {
+    "id": "eval-094",
+    "question": "What is the policy regarding pii redaction?",
+    "reference_answer": "Optional preprocessing redacts SSNs and payment card PANs prior to embedding generation in regulated healthcare tenants.",
+    "ground_truth": "Optional preprocessing redacts SSNs and payment card PANs prior to embedding generation in regulated healthcare tenants.",
+    "relevant_document_ids": [
+      "sec-policy"
+    ],
+    "relevant_doc_ids": [
+      "sec-policy"
+    ],
+    "relevant_pages": [
+      5
+    ],
+    "relevant_chunk_ids": [
+      "sec-policy-p5-text"
+    ],
+    "ground_truth_context": [
+      "Optional preprocessing redacts SSNs and payment card PANs prior to embedding generation in regulated healthcare tenants."
+    ],
+    "reference_contexts": [
+      "Optional preprocessing redacts SSNs and payment card PANs prior to embedding generation in regulated healthcare tenants."
+    ],
+    "expected_sources": [
+      {
+        "source_file": "enterprise_security_and_sla.pdf",
+        "page": 5
+      }
+    ],
+    "category": "direct_factual",
+    "difficulty": "easy"
+  },
+  {
+    "id": "eval-095",
+    "question": "What specific numerical SLA or compliance requirement applies to pii redaction?",
+    "reference_answer": "Optional preprocessing redacts SSNs and payment card PANs prior to embedding generation in regulated healthcare tenants.",
+    "ground_truth": "Optional preprocessing redacts SSNs and payment card PANs prior to embedding generation in regulated healthcare tenants.",
+    "relevant_document_ids": [
+      "sec-policy"
+    ],
+    "relevant_doc_ids": [
+      "sec-policy"
+    ],
+    "relevant_pages": [
+      5
+    ],
+    "relevant_chunk_ids": [
+      "sec-policy-p5-text"
+    ],
+    "ground_truth_context": [
+      "Optional preprocessing redacts SSNs and payment card PANs prior to embedding generation in regulated healthcare tenants."
+    ],
+    "reference_contexts": [
+      "Optional preprocessing redacts SSNs and payment card PANs prior to embedding generation in regulated healthcare tenants."
+    ],
+    "expected_sources": [
+      {
+        "source_file": "enterprise_security_and_sla.pdf",
+        "page": 5
+      }
+    ],
+    "category": "direct_factual",
+    "difficulty": "medium"
+  },
+  {
+    "id": "eval-096",
+    "question": "What is the policy regarding incident response?",
+    "reference_answer": "Confirmed cross-tenant security incidents trigger mandatory customer notification within 24 hours.",
+    "ground_truth": "Confirmed cross-tenant security incidents trigger mandatory customer notification within 24 hours.",
+    "relevant_document_ids": [
+      "sec-policy"
+    ],
+    "relevant_doc_ids": [
+      "sec-policy"
+    ],
+    "relevant_pages": [
+      6
+    ],
+    "relevant_chunk_ids": [
+      "sec-policy-p6-text"
+    ],
+    "ground_truth_context": [
+      "Confirmed cross-tenant security incidents trigger mandatory customer notification within 24 hours."
+    ],
+    "reference_contexts": [
+      "Confirmed cross-tenant security incidents trigger mandatory customer notification within 24 hours."
+    ],
+    "expected_sources": [
+      {
+        "source_file": "enterprise_security_and_sla.pdf",
+        "page": 6
+      }
+    ],
+    "category": "direct_factual",
+    "difficulty": "easy"
+  },
+  {
+    "id": "eval-097",
+    "question": "What specific numerical SLA or compliance requirement applies to incident response?",
+    "reference_answer": "Confirmed cross-tenant security incidents trigger mandatory customer notification within 24 hours.",
+    "ground_truth": "Confirmed cross-tenant security incidents trigger mandatory customer notification within 24 hours.",
+    "relevant_document_ids": [
+      "sec-policy"
+    ],
+    "relevant_doc_ids": [
+      "sec-policy"
+    ],
+    "relevant_pages": [
+      6
+    ],
+    "relevant_chunk_ids": [
+      "sec-policy-p6-text"
+    ],
+    "ground_truth_context": [
+      "Confirmed cross-tenant security incidents trigger mandatory customer notification within 24 hours."
+    ],
+    "reference_contexts": [
+      "Confirmed cross-tenant security incidents trigger mandatory customer notification within 24 hours."
+    ],
+    "expected_sources": [
+      {
+        "source_file": "enterprise_security_and_sla.pdf",
+        "page": 6
+      }
+    ],
+    "category": "direct_factual",
+    "difficulty": "medium"
+  },
+  {
+    "id": "eval-098",
+    "question": "What is the policy regarding model governance?",
+    "reference_answer": "Customer tenant documents are never used to train external foundation models hosted on third-party inference providers.",
+    "ground_truth": "Customer tenant documents are never used to train external foundation models hosted on third-party inference providers.",
+    "relevant_document_ids": [
+      "sec-policy"
+    ],
+    "relevant_doc_ids": [
+      "sec-policy"
+    ],
+    "relevant_pages": [
+      7
+    ],
+    "relevant_chunk_ids": [
+      "sec-policy-p7-text"
+    ],
+    "ground_truth_context": [
+      "Customer tenant documents are never used to train external foundation models hosted on third-party inference providers."
+    ],
+    "reference_contexts": [
+      "Customer tenant documents are never used to train external foundation models hosted on third-party inference providers."
+    ],
+    "expected_sources": [
+      {
+        "source_file": "enterprise_security_and_sla.pdf",
+        "page": 7
+      }
+    ],
+    "category": "direct_factual",
+    "difficulty": "easy"
+  },
+  {
+    "id": "eval-099",
+    "question": "What specific numerical SLA or compliance requirement applies to model governance?",
+    "reference_answer": "Customer tenant documents are never used to train external foundation models hosted on third-party inference providers.",
+    "ground_truth": "Customer tenant documents are never used to train external foundation models hosted on third-party inference providers.",
+    "relevant_document_ids": [
+      "sec-policy"
+    ],
+    "relevant_doc_ids": [
+      "sec-policy"
+    ],
+    "relevant_pages": [
+      7
+    ],
+    "relevant_chunk_ids": [
+      "sec-policy-p7-text"
+    ],
+    "ground_truth_context": [
+      "Customer tenant documents are never used to train external foundation models hosted on third-party inference providers."
+    ],
+    "reference_contexts": [
+      "Customer tenant documents are never used to train external foundation models hosted on third-party inference providers."
+    ],
+    "expected_sources": [
+      {
+        "source_file": "enterprise_security_and_sla.pdf",
+        "page": 7
+      }
+    ],
+    "category": "direct_factual",
+    "difficulty": "medium"
+  },
+  {
+    "id": "eval-100",
+    "question": "Compare Q1 2024 revenue with Q4 2024 revenue and explain the key growth drivers.",
+    "reference_answer": "Revenue grew from 14.2M in Q1 2024 to 22.4M in Q4 2024, driven by cloud adoption and 118% net dollar retention.",
+    "ground_truth": "Revenue grew from 14.2M in Q1 2024 to 22.4M in Q4 2024, driven by cloud adoption and 118% net dollar retention.",
+    "relevant_document_ids": [
+      "fin-2025"
+    ],
+    "relevant_doc_ids": [
+      "fin-2025"
+    ],
+    "relevant_pages": [
+      1,
+      4
+    ],
+    "relevant_chunk_ids": [
+      "fin-2025-p1-text",
+      "fin-2025-p4-text"
+    ],
+    "ground_truth_context": [
+      "In Q1 2024, total revenue reached 14.2M with operating income of 3.1M and a 21.8% operating margin. Headcount stood at 112 full-time staff. North America led cloud adoption at 62% of bookings.",
+      "In Q4 2024, total revenue reached 22.4M with operating income of 5.7M and a 25.4% operating margin. Headcount stood at 150 full-time staff. Annual net dollar retention reached 118% across enterprise accounts."
+    ],
+    "reference_contexts": [
+      "In Q1 2024, total revenue reached 14.2M with operating income of 3.1M and a 21.8% operating margin. Headcount stood at 112 full-time staff. North America led cloud adoption at 62% of bookings.",
+      "In Q4 2024, total revenue reached 22.4M with operating income of 5.7M and a 25.4% operating margin. Headcount stood at 150 full-time staff. Annual net dollar retention reached 118% across enterprise accounts."
+    ],
+    "expected_sources": [
+      {
+        "source_file": "annual_financial_report_2025.pdf",
+        "page": 1
+      },
+      {
+        "source_file": "annual_financial_report_2025.pdf",
+        "page": 4
+      }
+    ],
+    "category": "comparison",
+    "difficulty": "hard"
+  },
+  {
+    "id": "eval-101",
+    "question": "Compare Cloud Subscriptions growth with Hardware Appliances growth in FY2025.",
+    "reference_answer": "Cloud Subscriptions grew +52.4% (12.4M to 18.9M) while Hardware Appliances declined -21.4% (1.4M to 1.1M).",
+    "ground_truth": "Cloud Subscriptions grew +52.4% (12.4M to 18.9M) while Hardware Appliances declined -21.4% (1.4M to 1.1M).",
+    "relevant_document_ids": [
+      "fin-2025"
+    ],
+    "relevant_doc_ids": [
+      "fin-2025"
+    ],
+    "relevant_pages": [
+      6,
+      9
+    ],
+    "relevant_chunk_ids": [
+      "fin-2025-p6-table",
+      "fin-2025-p9-table"
+    ],
+    "ground_truth_context": [
+      "| Segment | FY2024 | FY2025 | YoY Change |\n| --- | --- | --- | --- |\n| Cloud Subscriptions | 12.4M | 18.9M | +52.4% |",
+      "| Segment | FY2024 | FY2025 | YoY Change |\n| --- | --- | --- | --- |\n| Hardware Appliances | 1.4M | 1.1M | -21.4% |"
+    ],
+    "reference_contexts": [
+      "| Segment | FY2024 | FY2025 | YoY Change |\n| --- | --- | --- | --- |\n| Cloud Subscriptions | 12.4M | 18.9M | +52.4% |",
+      "| Segment | FY2024 | FY2025 | YoY Change |\n| --- | --- | --- | --- |\n| Hardware Appliances | 1.4M | 1.1M | -21.4% |"
+    ],
+    "expected_sources": [
+      {
+        "source_file": "annual_financial_report_2025.pdf",
+        "page": 6
+      },
+      {
+        "source_file": "annual_financial_report_2025.pdf",
+        "page": 9
+      }
+    ],
+    "category": "comparison",
+    "difficulty": "hard"
+  },
+  {
+    "id": "eval-102",
+    "question": "How do the P95 latency chart and the Hybrid Retrieval architecture relate?",
+    "reference_answer": "Hybrid RRF combines dense and sparse search (19 ms P95), and adding Cross-Encoder reranking brings P95 latency to 48 ms while boosting Recall@5 to 0.91.",
+    "ground_truth": "Hybrid RRF combines dense and sparse search (19 ms P95), and adding Cross-Encoder reranking brings P95 latency to 48 ms while boosting Recall@5 to 0.91.",
+    "relevant_document_ids": [
+      "arch-spec",
+      "visual-deck"
+    ],
+    "relevant_doc_ids": [
+      "arch-spec",
+      "visual-deck"
+    ],
+    "relevant_pages": [
+      2,
+      3,
+      6
+    ],
+    "relevant_chunk_ids": [
+      "arch-spec-p2-text",
+      "arch-spec-p3-text",
+      "visual-deck-p2-image",
+      "visual-deck-p6-image"
+    ],
+    "ground_truth_context": [
+      "Hybrid search fuses dense vector cosine similarity and sparse BM25 lexical scores via Reciprocal Rank Fusion with k=60.",
+      "Candidate chunks from hybrid retrieval (top_k=20) are rescored by ms-marco-MiniLM-L-6-v2 down to final_k=5.",
+      "Figure 2: P95 Retrieval Latency Line Plot. Line graph showing P95 retrieval latency: Dense-only at 14 ms, BM25 at 6 ms, Hybrid RRF at 19 ms, and Hybrid+CrossEncoder at 48 ms.",
+      "Figure 6: Embedding Recall@5 Comparison. Grouped column chart showing Recall@5 improving from 0.71 (BM25) and 0.76 (Dense) to 0.85 (Hybrid RRF) and 0.91 (Hybrid + Reranker)."
+    ],
+    "reference_contexts": [
+      "Hybrid search fuses dense vector cosine similarity and sparse BM25 lexical scores via Reciprocal Rank Fusion with k=60.",
+      "Candidate chunks from hybrid retrieval (top_k=20) are rescored by ms-marco-MiniLM-L-6-v2 down to final_k=5.",
+      "Figure 2: P95 Retrieval Latency Line Plot. Line graph showing P95 retrieval latency: Dense-only at 14 ms, BM25 at 6 ms, Hybrid RRF at 19 ms, and Hybrid+CrossEncoder at 48 ms.",
+      "Figure 6: Embedding Recall@5 Comparison. Grouped column chart showing Recall@5 improving from 0.71 (BM25) and 0.76 (Dense) to 0.85 (Hybrid RRF) and 0.91 (Hybrid + Reranker)."
+    ],
+    "expected_sources": [
+      {
+        "source_file": "enterprise_rag_architecture.pdf",
+        "page": 2
+      },
+      {
+        "source_file": "enterprise_rag_architecture.pdf",
+        "page": 3
+      },
+      {
+        "source_file": "q4_metrics_and_diagrams.pdf",
+        "page": 2
+      },
+      {
+        "source_file": "q4_metrics_and_diagrams.pdf",
+        "page": 6
+      }
+    ],
+    "category": "multi_document",
+    "difficulty": "hard"
+  },
+  {
+    "id": "eval-103",
+    "question": "How do tenant isolation in the architecture and the audit logging policy work together?",
+    "reference_answer": "Chunks store owner_id and tenant_id enforced across search and cache, while audit logging records user_id, tenant_id, and document_id for 365 days.",
+    "ground_truth": "Chunks store owner_id and tenant_id enforced across search and cache, while audit logging records user_id, tenant_id, and document_id for 365 days.",
+    "relevant_document_ids": [
+      "arch-spec",
+      "sec-policy"
+    ],
+    "relevant_doc_ids": [
+      "arch-spec",
+      "sec-policy"
+    ],
+    "relevant_pages": [
+      6,
+      3
+    ],
+    "relevant_chunk_ids": [
+      "arch-spec-p6-text",
+      "sec-policy-p3-text"
+    ],
+    "ground_truth_context": [
+      "Every indexed chunk records owner_id and tenant_id metadata, enforced in dense search, BM25 filtering, and Redis cache keys.",
+      "Every document ingestion, deletion, and retrieval event logs user_id, tenant_id, timestamp, and document_id for 365 days."
+    ],
+    "reference_contexts": [
+      "Every indexed chunk records owner_id and tenant_id metadata, enforced in dense search, BM25 filtering, and Redis cache keys.",
+      "Every document ingestion, deletion, and retrieval event logs user_id, tenant_id, timestamp, and document_id for 365 days."
+    ],
+    "expected_sources": [
+      {
+        "source_file": "enterprise_rag_architecture.pdf",
+        "page": 6
+      },
+      {
+        "source_file": "enterprise_security_and_sla.pdf",
+        "page": 3
+      }
+    ],
+    "category": "multi_document",
+    "difficulty": "hard"
+  },
+  {
+    "id": "eval-104",
+    "question": "Which facility inspections did NOT pass outright in early 2025 and why?",
+    "reference_answer": "FAC-102 was CONDITIONAL (chiller gasket replacement needed) and FAC-104 FAILED (exhaust fan #2 exceeded particulate threshold at 0.19 ppm).",
+    "ground_truth": "FAC-102 was CONDITIONAL (chiller gasket replacement needed) and FAC-104 FAILED (exhaust fan #2 exceeded particulate threshold at 0.19 ppm).",
+    "relevant_document_ids": [
+      "ocr-insp"
+    ],
+    "relevant_doc_ids": [
+      "ocr-insp"
+    ],
+    "relevant_pages": [
+      2,
+      4
+    ],
+    "relevant_chunk_ids": [
+      "ocr-insp-p2-ocr",
+      "ocr-insp-p4-ocr"
+    ],
+    "ground_truth_context": [
+      "[OCR] Facility FAC-102 inspected on 2025-01-21. Status: CONDITIONAL. Air particulate reading: 0.08 ppm. Notes: Chiller unit B requires gasket replacement within 14 days.",
+      "[OCR] Facility FAC-104 inspected on 2025-02-17. Status: FAILED. Air particulate reading: 0.19 ppm. Notes: Solvent exhaust fan #2 exceeded particulate threshold; operations halted."
+    ],
+    "reference_contexts": [
+      "[OCR] Facility FAC-102 inspected on 2025-01-21. Status: CONDITIONAL. Air particulate reading: 0.08 ppm. Notes: Chiller unit B requires gasket replacement within 14 days.",
+      "[OCR] Facility FAC-104 inspected on 2025-02-17. Status: FAILED. Air particulate reading: 0.19 ppm. Notes: Solvent exhaust fan #2 exceeded particulate threshold; operations halted."
+    ],
+    "expected_sources": [
+      {
+        "source_file": "scanned_safety_inspections_2025.pdf",
+        "page": 2
+      },
+      {
+        "source_file": "scanned_safety_inspections_2025.pdf",
+        "page": 4
+      }
+    ],
+    "category": "multi_document",
+    "difficulty": "hard"
+  },
+  {
+    "id": "eval-105",
+    "question": "How do Q1 2025 pgvector deployment figures align with the vector storage architecture?",
+    "reference_answer": "Self-hosted pgvector deployments represented 41% of Q1 2025 deals, backed by PostgreSQL 16 HNSW cosine indexing.",
+    "ground_truth": "Self-hosted pgvector deployments represented 41% of Q1 2025 deals, backed by PostgreSQL 16 HNSW cosine indexing.",
+    "relevant_document_ids": [
+      "fin-2025",
+      "arch-spec"
+    ],
+    "relevant_doc_ids": [
+      "fin-2025",
+      "arch-spec"
+    ],
+    "relevant_pages": [
+      5,
+      1
+    ],
+    "relevant_chunk_ids": [
+      "fin-2025-p5-text",
+      "arch-spec-p1-text"
+    ],
+    "ground_truth_context": [
+      "In Q1 2025, total revenue reached 24.1M with operating income of 6.2M and a 25.7% operating margin. Headcount stood at 161 full-time staff. Self-hosted pgvector deployments accounted for 41% of new deals.",
+      "PostgreSQL 16 with pgvector stores chunk embeddings using HNSW cosine indexes with m=16 and ef_construction=64."
+    ],
+    "reference_contexts": [
+      "In Q1 2025, total revenue reached 24.1M with operating income of 6.2M and a 25.7% operating margin. Headcount stood at 161 full-time staff. Self-hosted pgvector deployments accounted for 41% of new deals.",
+      "PostgreSQL 16 with pgvector stores chunk embeddings using HNSW cosine indexes with m=16 and ef_construction=64."
+    ],
+    "expected_sources": [
+      {
+        "source_file": "annual_financial_report_2025.pdf",
+        "page": 5
+      },
+      {
+        "source_file": "enterprise_rag_architecture.pdf",
+        "page": 1
+      }
+    ],
+    "category": "multi_document",
+    "difficulty": "hard"
+  },
+  {
+    "id": "eval-106",
+    "question": "Compare the authentication policy with the upload validation controls.",
+    "reference_answer": "Production requires JWT/API-Key HMAC verification, while uploads enforce a 25 MB limit and PDF/image magic-byte checks.",
+    "ground_truth": "Production requires JWT/API-Key HMAC verification, while uploads enforce a 25 MB limit and PDF/image magic-byte checks.",
+    "relevant_document_ids": [
+      "sec-policy",
+      "arch-spec"
+    ],
+    "relevant_doc_ids": [
+      "sec-policy",
+      "arch-spec"
+    ],
+    "relevant_pages": [
+      4,
+      11
+    ],
+    "relevant_chunk_ids": [
+      "sec-policy-p4-text",
+      "arch-spec-p11-text"
+    ],
+    "ground_truth_context": [
+      "Production deployments mandate JWT Bearer or X-API-Key authentication with HMAC constant-time digest verification.",
+      "Uploads are capped at 25 MB by default and verified against PDF (%PDF) or image magic bytes before extraction."
+    ],
+    "reference_contexts": [
+      "Production deployments mandate JWT Bearer or X-API-Key authentication with HMAC constant-time digest verification.",
+      "Uploads are capped at 25 MB by default and verified against PDF (%PDF) or image magic bytes before extraction."
+    ],
+    "expected_sources": [
+      {
+        "source_file": "enterprise_security_and_sla.pdf",
+        "page": 4
+      },
+      {
+        "source_file": "enterprise_rag_architecture.pdf",
+        "page": 11
+      }
+    ],
+    "category": "comparison",
+    "difficulty": "hard"
+  },
+  {
+    "id": "eval-107",
+    "question": "How does Figure 3 align with the Agentic Orchestration specification?",
+    "reference_answer": "Figure 3 depicts the LangGraph ReAct state loop matching the spec's bind_tools, SafeToolNode, max_tool_calls=6, and SQLite checkpointing.",
+    "ground_truth": "Figure 3 depicts the LangGraph ReAct state loop matching the spec's bind_tools, SafeToolNode, max_tool_calls=6, and SQLite checkpointing.",
+    "relevant_document_ids": [
+      "visual-deck",
+      "arch-spec"
+    ],
+    "relevant_doc_ids": [
+      "visual-deck",
+      "arch-spec"
+    ],
+    "relevant_pages": [
+      3,
+      4
+    ],
+    "relevant_chunk_ids": [
+      "visual-deck-p3-image",
+      "arch-spec-p4-text"
+    ],
+    "ground_truth_context": [
+      "Figure 3: LangGraph ReAct State Diagram. Architecture diagram showing User Query entering Agent node, conditional edge to ToolNode (retrieve, compare, tables, images, verify), looping back to Agent until END.",
+      "LangGraph orchestrates a ReAct loop with bind_tools, SafeToolNode, max_tool_calls=6, and SQLite conversation checkpointing."
+    ],
+    "reference_contexts": [
+      "Figure 3: LangGraph ReAct State Diagram. Architecture diagram showing User Query entering Agent node, conditional edge to ToolNode (retrieve, compare, tables, images, verify), looping back to Agent until END.",
+      "LangGraph orchestrates a ReAct loop with bind_tools, SafeToolNode, max_tool_calls=6, and SQLite conversation checkpointing."
+    ],
+    "expected_sources": [
+      {
+        "source_file": "q4_metrics_and_diagrams.pdf",
+        "page": 3
+      },
+      {
+        "source_file": "enterprise_rag_architecture.pdf",
+        "page": 4
+      }
+    ],
+    "category": "multi_document",
+    "difficulty": "hard"
+  },
+  {
+    "id": "eval-108",
+    "question": "What was the CEO's personal compensation bonus in FY2025?",
+    "reference_answer": "The provided documents do not contain enough verified evidence to answer this question.",
+    "ground_truth": "The provided documents do not contain enough verified evidence to answer this question.",
+    "relevant_document_ids": [],
+    "relevant_doc_ids": [],
+    "relevant_pages": [],
+    "relevant_chunk_ids": [],
+    "ground_truth_context": [],
+    "reference_contexts": [],
+    "expected_sources": [],
+    "category": "no_answer",
+    "difficulty": "medium"
+  },
+  {
+    "id": "eval-109",
+    "question": "Which Kubernetes GPU driver version is installed on worker node 7?",
+    "reference_answer": "The provided documents do not contain enough verified evidence to answer this question.",
+    "ground_truth": "The provided documents do not contain enough verified evidence to answer this question.",
+    "relevant_document_ids": [],
+    "relevant_doc_ids": [],
+    "relevant_pages": [],
+    "relevant_chunk_ids": [],
+    "ground_truth_context": [],
+    "reference_contexts": [],
+    "expected_sources": [],
+    "category": "no_answer",
+    "difficulty": "medium"
+  },
+  {
+    "id": "eval-110",
+    "question": "What was the Q2 2026 projected dividend payout per share?",
+    "reference_answer": "The provided documents do not contain enough verified evidence to answer this question.",
+    "ground_truth": "The provided documents do not contain enough verified evidence to answer this question.",
+    "relevant_document_ids": [],
+    "relevant_doc_ids": [],
+    "relevant_pages": [],
+    "relevant_chunk_ids": [],
+    "ground_truth_context": [],
+    "reference_contexts": [],
+    "expected_sources": [],
+    "category": "no_answer",
+    "difficulty": "medium"
+  },
+  {
+    "id": "eval-111",
+    "question": "Who won the company's internal hackathon in December 2024?",
+    "reference_answer": "The provided documents do not contain enough verified evidence to answer this question.",
+    "ground_truth": "The provided documents do not contain enough verified evidence to answer this question.",
+    "relevant_document_ids": [],
+    "relevant_doc_ids": [],
+    "relevant_pages": [],
+    "relevant_chunk_ids": [],
+    "ground_truth_context": [],
+    "reference_contexts": [],
+    "expected_sources": [],
+    "category": "no_answer",
+    "difficulty": "medium"
+  },
+  {
+    "id": "eval-112",
+    "question": "What is the Wi-Fi password for the FAC-103 cleanroom?",
+    "reference_answer": "The provided documents do not contain enough verified evidence to answer this question.",
+    "ground_truth": "The provided documents do not contain enough verified evidence to answer this question.",
+    "relevant_document_ids": [],
+    "relevant_doc_ids": [],
+    "relevant_pages": [],
+    "relevant_chunk_ids": [],
+    "ground_truth_context": [],
+    "reference_contexts": [],
+    "expected_sources": [],
+    "category": "no_answer",
+    "difficulty": "medium"
+  }
 ]

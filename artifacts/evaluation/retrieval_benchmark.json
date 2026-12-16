@@ -1,0 +1,111 @@
+{
+  "exp1_dense_only": {
+    "hit_rate_at_k": 0.9906542056074766,
+    "precision_at_k": 0.21308411214953268,
+    "recall_at_k": 0.9883177570093458,
+    "mrr_at_k": 0.8897196261682243,
+    "ndcg_at_k": 0.9127047655947375,
+    "mean_latency_ms": 0.1677149532348675,
+    "p95_latency_ms": 0.20276000032026775,
+    "num_queries": 107,
+    "failures": [
+      {
+        "id": "eval-104",
+        "question": "Which facility inspections did NOT pass outright in early 2025 and why?",
+        "expected": [
+          "ocr-insp-p2-ocr",
+          "ocr-insp-p4-ocr"
+        ]
+      }
+    ]
+  },
+  "exp2_bm25_only": {
+    "hit_rate_at_k": 1.0,
+    "precision_at_k": 0.2319314641744548,
+    "recall_at_k": 0.9976635514018691,
+    "mrr_at_k": 0.9532710280373832,
+    "ndcg_at_k": 0.9609161736331967,
+    "mean_latency_ms": 0.24837943950094604,
+    "p95_latency_ms": 0.49660000149742684,
+    "num_queries": 107,
+    "failures": []
+  },
+  "exp3_dense_plus_bm25": {
+    "hit_rate_at_k": 0.9906542056074766,
+    "precision_at_k": 0.21308411214953268,
+    "recall_at_k": 0.9883177570093458,
+    "mrr_at_k": 0.9306853582554516,
+    "ndcg_at_k": 0.9428255516831329,
+    "mean_latency_ms": 0.8062130841140953,
+    "p95_latency_ms": 1.07452999909583,
+    "num_queries": 107,
+    "failures": [
+      {
+        "id": "eval-104",
+        "question": "Which facility inspections did NOT pass outright in early 2025 and why?",
+        "expected": [
+          "ocr-insp-p2-ocr",
+          "ocr-insp-p4-ocr"
+        ]
+      }
+    ]
+  },
+  "exp4_hybrid_plus_reranker": {
+    "hit_rate_at_k": 0.9906542056074766,
+    "precision_at_k": 0.21308411214953268,
+    "recall_at_k": 0.9883177570093458,
+    "mrr_at_k": 0.9306853582554516,
+    "ndcg_at_k": 0.9428255516831329,
+    "mean_latency_ms": 0.8194401870301063,
+    "p95_latency_ms": 1.2380000003759042,
+    "num_queries": 107,
+    "failures": [
+      {
+        "id": "eval-104",
+        "question": "Which facility inspections did NOT pass outright in early 2025 and why?",
+        "expected": [
+          "ocr-insp-p2-ocr",
+          "ocr-insp-p4-ocr"
+        ]
+      }
+    ]
+  },
+  "exp5_hybrid_reranked_query_expansion": {
+    "hit_rate_at_k": 1.0,
+    "precision_at_k": 0.21869158878504671,
+    "recall_at_k": 1.0,
+    "mrr_at_k": 0.92601246105919,
+    "ndcg_at_k": 0.9433752006420424,
+    "mean_latency_ms": 1.2351915889819998,
+    "p95_latency_ms": 1.5719199982413554,
+    "num_queries": 107,
+    "failures": []
+  },
+  "exp6_hybrid_reranked_hyde": {
+    "hit_rate_at_k": 0.9906542056074766,
+    "precision_at_k": 0.21308411214953268,
+    "recall_at_k": 0.9883177570093458,
+    "mrr_at_k": 0.9306853582554516,
+    "ndcg_at_k": 0.9428255516831329,
+    "mean_latency_ms": 10.230541121570674,
+    "p95_latency_ms": 0.9531100000458536,
+    "num_queries": 107,
+    "failures": [
+      {
+        "id": "eval-104",
+        "question": "Which facility inspections did NOT pass outright in early 2025 and why?",
+        "expected": [
+          "ocr-insp-p2-ocr",
+          "ocr-insp-p4-ocr"
+        ]
+      }
+    ]
+  },
+  "before_after_reranking": {
+    "hit_rate_at_k_delta": 0.0,
+    "precision_at_k_delta": 0.0,
+    "recall_at_k_delta": 0.0,
+    "mrr_at_k_delta": 0.0,
+    "ndcg_at_k_delta": 0.0
+  }
+}

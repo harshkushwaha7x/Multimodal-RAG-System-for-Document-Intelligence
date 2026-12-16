@@ -3,6 +3,7 @@ RAG Pipeline Module.
 End-to-end Retrieval-Augmented Generation with LangChain.
 """
 
+import inspect
 import os
 import threading
 import time
@@ -29,6 +30,8 @@ class Citation:
     relevance_score: float = 0.0
     text_snippet: str = ""
     text: str = ""
+    image_path: Optional[str] = None
+    page_image_path: Optional[str] = None
 
     def to_dict(self) -> Dict:
         return {
@@ -37,6 +40,8 @@ class Citation:
             "page": self.page,
             "relevance_score": self.relevance_score,
             "text_snippet": self.text_snippet[:200],
+            "image_path": self.image_path,
+            "page_image_path": self.page_image_path,
         }
 
 
@@ -142,6 +147,9 @@ class RAGPipeline(LoggerMixin):
         candidate_k: int = None,
         enable_query_expansion: bool = False,
         enable_hyde: bool = False,
+        llm_provider=None,
+        provider_name: Optional[str] = None,
+        visual_retriever=None,
     ):
         """
         Initialize RAG pipeline.
@@ -152,11 +160,25 @@ class RAGPipeline(LoggerMixin):
             max_context_tokens: Maximum tokens for context
             temperature: Generation temperature
             use_langchain: Whether to use LangChain
+            llm_provider: Optional pre-built LLMProvider instance
+            provider_name: Optional provider key (groq, openrouter, openai, ollama)
         """
+        from ..llm import create_llm_provider
+
         self.retriever = retriever
-        self.model_name = self._resolve_model_name(model_name)
+        self.visual_retriever = visual_retriever
+        self.temperature = config.llm.temperature if temperature is None else temperature
+        self.llm_provider = llm_provider or create_llm_provider(
+            provider=provider_name,
+            model=model_name if (provider_name or os.getenv("LLM_PROVIDER")) else None,
+            temperature=self.temperature,
+            max_tokens=config.llm.max_new_tokens,
+        )
+        if self.llm_provider is not None:
+            self.model_name = model_name or self.llm_provider.model
+        else:
+            self.model_name = self._resolve_model_name(model_name)
         self.max_context_tokens = max_context_tokens or config.llm.context_window
-        self.temperature = temperature or config.llm.temperature
         self.use_langchain = use_langchain
         self.enable_reranking = enable_reranking
         self.candidate_k = candidate_k or config.retrieval.top_k
@@ -172,6 +194,7 @@ class RAGPipeline(LoggerMixin):
         )
 
         self.llm = None
+        self.last_usage: Optional[Dict] = None
         self.prompt_template = PromptTemplates.CONTEXT_TEMPLATE
 
     def _resolve_model_name(self, model_name: Optional[str]) -> str:
@@ -407,20 +430,34 @@ class RAGPipeline(LoggerMixin):
             if current_tokens + estimated_tokens > max_tokens * 0.7:  # Leave room for prompt
                 break
 
-            # Add to context
-            source_label = f"[Source {i+1}]"
+            # Add to context with structured provenance metadata
+            metadata = result.document.metadata or {}
+            source_file = metadata.get("source_file", f"Document {i+1}")
+            page_num = metadata.get("page_number")
+            doc_id = metadata.get("document_id", "")
+            section = metadata.get("section", "")
+            header_parts = [f"Source {i+1}", f"file={source_file}"]
+            if page_num is not None:
+                header_parts.append(f"page={page_num}")
+            if doc_id:
+                header_parts.append(f"doc_id={doc_id}")
+            if section:
+                header_parts.append(f"section={section}")
+            header_parts.append(f"chunk_id={result.document.id}")
+            source_label = "[" + " | ".join(header_parts) + "]"
             context_parts.append(f"{source_label}\n{text}")
 
             # Create citation
-            metadata = result.document.metadata
             citations.append(
                 Citation(
                     source_id=result.document.id,
-                    source_file=metadata.get("source_file", f"Document {i+1}"),
-                    page=metadata.get("page_number"),
+                    source_file=source_file,
+                    page=page_num,
                     relevance_score=result.score,
                     text_snippet=text[:200],
                     text=text,
+                    image_path=metadata.get("image_path"),
+                    page_image_path=metadata.get("page_image_path"),
                 )
             )
 
@@ -460,7 +497,18 @@ class RAGPipeline(LoggerMixin):
             return f"Error: {str(e)}"
 
     def _generate(self, prompt: str) -> str:
-        """Generate response from LLM."""
+        """Generate response from configured LLMProvider or local Ollama/HuggingFace."""
+        if self.llm_provider is not None:
+            llm_response = self.llm_provider.generate(
+                prompt, system_prompt=PromptTemplates.SYSTEM_PROMPT
+            )
+            self.last_usage = {
+                "provider": llm_response.provider,
+                "model": llm_response.model,
+                **llm_response.usage.to_dict(),
+            }
+            return llm_response.text
+
         self._load_llm()
 
         # Use Ollama if available (GPU-only)
@@ -506,6 +554,8 @@ class RAGPipeline(LoggerMixin):
         top_k: int = None,
         include_citations: bool = True,
         retrieved_results: Optional[List[SearchResult]] = None,
+        filter_metadata: Optional[Dict] = None,
+        verify_citations: bool = True,
     ) -> RAGResponse:
         """
         Process a query through the RAG pipeline.
@@ -514,6 +564,8 @@ class RAGPipeline(LoggerMixin):
             question: User question
             top_k: Number of documents to retrieve
             include_citations: Whether to include citations
+            retrieved_results: Optional pre-retrieved search results
+            filter_metadata: Optional metadata/tenant filter enforced during retrieval
 
         Returns:
             RAGResponse with answer and metadata
@@ -545,9 +597,13 @@ class RAGPipeline(LoggerMixin):
                     self.logger.warning(f"Query expansion unavailable: {exc}")
             results_by_id = {}
             score_by_id = {}
+            retrieve_params = inspect.signature(self.retriever.retrieve).parameters
+            supports_filter = "filter_metadata" in retrieve_params
             for query_variant in dict.fromkeys(queries):
                 cached = (
-                    self.cache.get_search_results(query_variant, candidate_k)
+                    self.cache.get_search_results(
+                        query_variant, candidate_k, filter_metadata=filter_metadata
+                    )
                     if self.cache
                     else None
                 )
@@ -564,13 +620,18 @@ class RAGPipeline(LoggerMixin):
                         )
                         for item in cached
                     ]
-                retrieved = (
-                    cached
-                    if cached is not None
-                    else self.retriever.retrieve(query_variant, top_k=candidate_k)
-                )
+                if cached is not None:
+                    retrieved = cached
+                elif supports_filter and filter_metadata is not None:
+                    retrieved = self.retriever.retrieve(
+                        query_variant, top_k=candidate_k, filter_metadata=filter_metadata
+                    )
+                else:
+                    retrieved = self.retriever.retrieve(query_variant, top_k=candidate_k)
                 if self.cache and cached is None:
-                    self.cache.set_search_results(query_variant, candidate_k, retrieved)
+                    self.cache.set_search_results(
+                        query_variant, candidate_k, retrieved, filter_metadata=filter_metadata
+                    )
                 for rank, result in enumerate(retrieved, 1):
                     results_by_id[result.document.id] = result
                     score_by_id[result.document.id] = score_by_id.get(
@@ -622,29 +683,153 @@ class RAGPipeline(LoggerMixin):
         # Generate answer
         answer = self._generate(prompt)
 
+        # Deterministically verify citations & groundedness
+        verification_report = None
+        if verify_citations:
+            from .citation_verifier import CitationVerifier
+
+            verifier = CitationVerifier()
+            verification_report = verifier.verify(
+                answer,
+                results,
+                filter_metadata=filter_metadata,
+                correction_fn=lambda feedback: self._generate(
+                    f"{prompt}\n\nCorrection required: {feedback}\nRevised Answer:"
+                ),
+            )
+            answer = verification_report.final_answer
+
         # Retrieval relevance is not calibrated model confidence.
         avg_score = sum(c.relevance_score for c in citations) / len(citations) if citations else 0.0
-        confidence = 0.0
+        confidence = (
+            verification_report.groundedness_score if verification_report is not None else 0.0
+        )
 
         latency_ms = (time.time() - start_time) * 1000
 
         self.logger.info(f"Generated answer in {latency_ms:.0f}ms")
 
+        returned_citations = (
+            []
+            if (verification_report is not None and verification_report.insufficient_evidence)
+            else (citations if include_citations else [])
+        )
+
         return RAGResponse(
             query=question,
             answer=answer,
-            citations=citations if include_citations else [],
+            citations=returned_citations,
             confidence=confidence,
             latency_ms=latency_ms,
             metadata={
-                "model": self.model_name,
-                "num_sources": len(citations),
+                "model": (self.last_usage or {}).get("model", self.model_name),
+                "provider": (self.last_usage or {}).get(
+                    "provider", "ollama" if getattr(self, "use_ollama", False) else "huggingface"
+                ),
+                "usage": self.last_usage,
+                "num_sources": len(returned_citations),
                 "context_length": len(context),
                 "retrieval_score_mean": avg_score,
                 "reranking_enabled": self.enable_reranking,
                 "reranking_error": rerank_error,
+                "insufficient_evidence": (
+                    verification_report.insufficient_evidence
+                    if verification_report is not None
+                    else False
+                ),
+                "citation_verification": (
+                    verification_report.to_dict() if verification_report is not None else None
+                ),
             },
         )
+
+    def stream_query(
+        self,
+        question: str,
+        top_k: int = None,
+        include_citations: bool = True,
+        filter_metadata: Optional[Dict] = None,
+    ):
+        """Stream retrieval sources followed by answer tokens and final completion event."""
+        start_time = time.time()
+        top_k = top_k or config.retrieval.final_k
+
+        results = []
+        if self.retriever:
+            candidate_k = max(top_k, self.candidate_k) if self.enable_reranking else top_k
+            retrieve_params = inspect.signature(self.retriever.retrieve).parameters
+            if "filter_metadata" in retrieve_params and filter_metadata is not None:
+                results = self.retriever.retrieve(
+                    question, top_k=candidate_k, filter_metadata=filter_metadata
+                )
+            else:
+                results = self.retriever.retrieve(question, top_k=candidate_k)
+
+            if self.enable_reranking and results:
+                try:
+                    if self.reranker is None:
+                        from .reranker import CrossEncoderReranker
+
+                        self.reranker = CrossEncoderReranker(
+                            model_name=config.retrieval.reranker_model
+                        )
+                    results = self.reranker.rerank_search_results(question, results, top_k=top_k)
+                except Exception:
+                    results = results[:top_k]
+
+        context, citations = self._assemble_context(results)
+        sources_payload = [
+            {
+                "text": c.text_snippet[:200] if c.text_snippet else "",
+                "score": c.relevance_score,
+                "source_file": c.source_file,
+                "page": c.page,
+                "source_id": c.source_id,
+            }
+            for c in citations[:5]
+        ]
+        yield {"type": "sources", "sources": sources_payload if include_citations else []}
+
+        if not context:
+            msg = "I don't have any relevant documents to answer this question."
+            yield {"type": "token", "content": msg}
+            yield {
+                "type": "done",
+                "answer": msg,
+                "sources": [],
+                "model": self.model_name,
+                "latency_ms": (time.time() - start_time) * 1000,
+            }
+            return
+
+        prompt = (
+            PromptTemplates.CITATION_TEMPLATE.format(context=context, question=question)
+            if include_citations
+            else PromptTemplates.CONTEXT_TEMPLATE.format(context=context, question=question)
+        )
+
+        chunks: List[str] = []
+        if self.llm_provider is not None:
+            for token in self.llm_provider.stream(
+                prompt, system_prompt=PromptTemplates.SYSTEM_PROMPT
+            ):
+                chunks.append(token)
+                yield {"type": "token", "content": token}
+        else:
+            full_answer = self._generate(prompt)
+            for part in full_answer.split(" "):
+                token = part + " "
+                chunks.append(token)
+                yield {"type": "token", "content": token}
+
+        final_answer = "".join(chunks).strip()
+        yield {
+            "type": "done",
+            "answer": final_answer,
+            "sources": sources_payload if include_citations else [],
+            "model": self.model_name,
+            "latency_ms": (time.time() - start_time) * 1000,
+        }
 
     def query_simple(self, question: str) -> str:
         """
@@ -659,15 +844,31 @@ class RAGPipeline(LoggerMixin):
         response = self.query(question, include_citations=False)
         return response.answer
 
-    def build_agentic_workflow(self, enable_web_search: bool = False):
-        """Create the LangGraph workflow using this pipeline's retriever/generator."""
+    def build_agentic_workflow(
+        self,
+        enable_web_search: bool = False,
+        filter_metadata: Optional[Dict] = None,
+        checkpointer=None,
+        vector_store=None,
+        visual_retriever=None,
+    ):
+        """Create the LangGraph ReAct/routed workflow using this pipeline's retriever/generator."""
         from .agentic_workflow import AgenticRAGWorkflow
+
+        resolved_store = vector_store
+        if resolved_store is None and self.retriever is not None:
+            dense = getattr(self.retriever, "dense_retriever", None)
+            resolved_store = getattr(dense, "vector_store", None)
+        resolved_visual = (
+            visual_retriever if visual_retriever is not None else self.visual_retriever
+        )
 
         def answer_state(state):
             if state.get("route") == "documents":
                 response = self.query(
                     state["question"],
                     retrieved_results=state.get("retrieved") or [],
+                    filter_metadata=filter_metadata,
                 )
                 state["answer"] = response.answer
                 state["retrieved"] = state.get("retrieved", []) or response.citations
@@ -691,12 +892,35 @@ class RAGPipeline(LoggerMixin):
             return state["answer"]
 
         return AgenticRAGWorkflow(
-            self.retriever, answer_fn=answer_state, enable_web_search=enable_web_search
+            self.retriever,
+            answer_fn=answer_state,
+            enable_web_search=enable_web_search,
+            filter_metadata=filter_metadata,
+            llm_provider=self.llm_provider,
+            vector_store=resolved_store,
+            checkpointer=checkpointer,
+            visual_retriever=resolved_visual,
         )
 
-    def query_agentic(self, question: str, enable_web_search: bool = False):
-        """Run the routed workflow and return its state for observability."""
-        return self.build_agentic_workflow(enable_web_search).invoke(question)
+    def query_agentic(
+        self,
+        question: str,
+        enable_web_search: bool = False,
+        filter_metadata: Optional[Dict] = None,
+        thread_id: Optional[str] = None,
+        checkpointer=None,
+        vector_store=None,
+        visual_retriever=None,
+    ):
+        """Run the agentic workflow and return its state for observability."""
+        workflow = self.build_agentic_workflow(
+            enable_web_search,
+            filter_metadata=filter_metadata,
+            checkpointer=checkpointer,
+            vector_store=vector_store,
+            visual_retriever=visual_retriever,
+        )
+        return workflow.invoke(question, thread_id=thread_id)
 
 
 if __name__ == "__main__":

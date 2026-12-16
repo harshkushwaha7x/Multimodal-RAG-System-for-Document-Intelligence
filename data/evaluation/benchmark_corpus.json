@@ -1,0 +1,371 @@
+[
+  {
+    "chunk_id": "fin-2025-p1-text",
+    "document_id": "fin-2025",
+    "source_file": "annual_financial_report_2025.pdf",
+    "page_number": 1,
+    "section": "Q1 2024 Financial Summary",
+    "content_type": "text",
+    "text": "In Q1 2024, total revenue reached 14.2M with operating income of 3.1M and a 21.8% operating margin. Headcount stood at 112 full-time staff. North America led cloud adoption at 62% of bookings."
+  },
+  {
+    "chunk_id": "fin-2025-p2-text",
+    "document_id": "fin-2025",
+    "source_file": "annual_financial_report_2025.pdf",
+    "page_number": 2,
+    "section": "Q2 2024 Financial Summary",
+    "content_type": "text",
+    "text": "In Q2 2024, total revenue reached 16.8M with operating income of 3.9M and a 23.2% operating margin. Headcount stood at 124 full-time staff. Enterprise ARR grew 28% year-over-year after releasing v2.1."
+  },
+  {
+    "chunk_id": "fin-2025-p3-text",
+    "document_id": "fin-2025",
+    "source_file": "annual_financial_report_2025.pdf",
+    "page_number": 3,
+    "section": "Q3 2024 Financial Summary",
+    "content_type": "text",
+    "text": "In Q3 2024, total revenue reached 19.5M with operating income of 4.8M and a 24.6% operating margin. Headcount stood at 138 full-time staff. EMEA expansion added 14 regulated banking customers."
+  },
+  {
+    "chunk_id": "fin-2025-p4-text",
+    "document_id": "fin-2025",
+    "source_file": "annual_financial_report_2025.pdf",
+    "page_number": 4,
+    "section": "Q4 2024 Financial Summary",
+    "content_type": "text",
+    "text": "In Q4 2024, total revenue reached 22.4M with operating income of 5.7M and a 25.4% operating margin. Headcount stood at 150 full-time staff. Annual net dollar retention reached 118% across enterprise accounts."
+  },
+  {
+    "chunk_id": "fin-2025-p5-text",
+    "document_id": "fin-2025",
+    "source_file": "annual_financial_report_2025.pdf",
+    "page_number": 5,
+    "section": "Q1 2025 Financial Summary",
+    "content_type": "text",
+    "text": "In Q1 2025, total revenue reached 24.1M with operating income of 6.2M and a 25.7% operating margin. Headcount stood at 161 full-time staff. Self-hosted pgvector deployments accounted for 41% of new deals."
+  },
+  {
+    "chunk_id": "fin-2025-p6-table",
+    "document_id": "fin-2025",
+    "source_file": "annual_financial_report_2025.pdf",
+    "page_number": 6,
+    "section": "Segment Breakdown - Cloud Subscriptions",
+    "content_type": "table",
+    "text": "| Segment | FY2024 | FY2025 | YoY Change |\n| --- | --- | --- | --- |\n| Cloud Subscriptions | 12.4M | 18.9M | +52.4% |"
+  },
+  {
+    "chunk_id": "fin-2025-p7-table",
+    "document_id": "fin-2025",
+    "source_file": "annual_financial_report_2025.pdf",
+    "page_number": 7,
+    "section": "Segment Breakdown - Enterprise Support",
+    "content_type": "table",
+    "text": "| Segment | FY2024 | FY2025 | YoY Change |\n| --- | --- | --- | --- |\n| Enterprise Support | 3.1M | 4.2M | +35.5% |"
+  },
+  {
+    "chunk_id": "fin-2025-p8-table",
+    "document_id": "fin-2025",
+    "source_file": "annual_financial_report_2025.pdf",
+    "page_number": 8,
+    "section": "Segment Breakdown - Professional Services",
+    "content_type": "table",
+    "text": "| Segment | FY2024 | FY2025 | YoY Change |\n| --- | --- | --- | --- |\n| Professional Services | 2.0M | 2.5M | +25.0% |"
+  },
+  {
+    "chunk_id": "fin-2025-p9-table",
+    "document_id": "fin-2025",
+    "source_file": "annual_financial_report_2025.pdf",
+    "page_number": 9,
+    "section": "Segment Breakdown - Hardware Appliances",
+    "content_type": "table",
+    "text": "| Segment | FY2024 | FY2025 | YoY Change |\n| --- | --- | --- | --- |\n| Hardware Appliances | 1.4M | 1.1M | -21.4% |"
+  },
+  {
+    "chunk_id": "fin-2025-p10-table",
+    "document_id": "fin-2025",
+    "source_file": "annual_financial_report_2025.pdf",
+    "page_number": 10,
+    "section": "Segment Breakdown - Training & Certification",
+    "content_type": "table",
+    "text": "| Segment | FY2024 | FY2025 | YoY Change |\n| --- | --- | --- | --- |\n| Training & Certification | 0.6M | 0.9M | +50.0% |"
+  },
+  {
+    "chunk_id": "arch-spec-p1-text",
+    "document_id": "arch-spec",
+    "source_file": "enterprise_rag_architecture.pdf",
+    "page_number": 1,
+    "section": "Vector Storage",
+    "content_type": "text",
+    "text": "PostgreSQL 16 with pgvector stores chunk embeddings using HNSW cosine indexes with m=16 and ef_construction=64."
+  },
+  {
+    "chunk_id": "arch-spec-p2-text",
+    "document_id": "arch-spec",
+    "source_file": "enterprise_rag_architecture.pdf",
+    "page_number": 2,
+    "section": "Hybrid Retrieval",
+    "content_type": "text",
+    "text": "Hybrid search fuses dense vector cosine similarity and sparse BM25 lexical scores via Reciprocal Rank Fusion with k=60."
+  },
+  {
+    "chunk_id": "arch-spec-p3-text",
+    "document_id": "arch-spec",
+    "source_file": "enterprise_rag_architecture.pdf",
+    "page_number": 3,
+    "section": "Cross-Encoder Reranking",
+    "content_type": "text",
+    "text": "Candidate chunks from hybrid retrieval (top_k=20) are rescored by ms-marco-MiniLM-L-6-v2 down to final_k=5."
+  },
+  {
+    "chunk_id": "arch-spec-p4-text",
+    "document_id": "arch-spec",
+    "source_file": "enterprise_rag_architecture.pdf",
+    "page_number": 4,
+    "section": "Agentic Orchestration",
+    "content_type": "text",
+    "text": "LangGraph orchestrates a ReAct loop with bind_tools, SafeToolNode, max_tool_calls=6, and SQLite conversation checkpointing."
+  },
+  {
+    "chunk_id": "arch-spec-p5-text",
+    "document_id": "arch-spec",
+    "source_file": "enterprise_rag_architecture.pdf",
+    "page_number": 5,
+    "section": "Multi-Provider Inference",
+    "content_type": "text",
+    "text": "The LLMProvider layer supports Groq, OpenRouter, OpenAI-compatible endpoints, and local Ollama with sequential fallback."
+  },
+  {
+    "chunk_id": "arch-spec-p6-text",
+    "document_id": "arch-spec",
+    "source_file": "enterprise_rag_architecture.pdf",
+    "page_number": 6,
+    "section": "Tenant Isolation",
+    "content_type": "text",
+    "text": "Every indexed chunk records owner_id and tenant_id metadata, enforced in dense search, BM25 filtering, and Redis cache keys."
+  },
+  {
+    "chunk_id": "arch-spec-p7-text",
+    "document_id": "arch-spec",
+    "source_file": "enterprise_rag_architecture.pdf",
+    "page_number": 7,
+    "section": "Rate Limiting",
+    "content_type": "text",
+    "text": "RedisRateLimiter enforces sliding-window limits of 60 requests per minute and 1000 requests per hour per user."
+  },
+  {
+    "chunk_id": "arch-spec-p8-text",
+    "document_id": "arch-spec",
+    "source_file": "enterprise_rag_architecture.pdf",
+    "page_number": 8,
+    "section": "Document Chunking",
+    "content_type": "text",
+    "text": "StructureAwareChunker tracks headings, preserves pipe tables intact, and links child chunks to section parent_id blocks."
+  },
+  {
+    "chunk_id": "arch-spec-p9-text",
+    "document_id": "arch-spec",
+    "source_file": "enterprise_rag_architecture.pdf",
+    "page_number": 9,
+    "section": "Citation Verification",
+    "content_type": "text",
+    "text": "CitationVerifier validates document_id, page_number, chunk_id, tenant scope, and lexical claim support before returning answers."
+  },
+  {
+    "chunk_id": "arch-spec-p10-text",
+    "document_id": "arch-spec",
+    "source_file": "enterprise_rag_architecture.pdf",
+    "page_number": 10,
+    "section": "Streaming Transport",
+    "content_type": "text",
+    "text": "FastAPI exposes /query/stream and /query/agentic/stream using Server-Sent Events with token, tool_start, tool_end, and done events."
+  },
+  {
+    "chunk_id": "arch-spec-p11-text",
+    "document_id": "arch-spec",
+    "source_file": "enterprise_rag_architecture.pdf",
+    "page_number": 11,
+    "section": "Upload Validation",
+    "content_type": "text",
+    "text": "Uploads are capped at 25 MB by default and verified against PDF (%PDF) or image magic bytes before extraction."
+  },
+  {
+    "chunk_id": "arch-spec-p12-text",
+    "document_id": "arch-spec",
+    "source_file": "enterprise_rag_architecture.pdf",
+    "page_number": 12,
+    "section": "Kubernetes Ingress",
+    "content_type": "text",
+    "text": "NGINX Ingress rewrites /api(/|$)(.*) to /$2 when forwarding traffic to the rag-api service on port 8000."
+  },
+  {
+    "chunk_id": "ocr-insp-p1-ocr",
+    "document_id": "ocr-insp",
+    "source_file": "scanned_safety_inspections_2025.pdf",
+    "page_number": 1,
+    "section": "Inspection FAC-101",
+    "content_type": "ocr",
+    "text": "[OCR] Facility FAC-101 inspected on 2025-01-14. Status: PASSED. Air particulate reading: 0.02 ppm. Notes: Backup generator passed 4-hour load bank test without voltage drop."
+  },
+  {
+    "chunk_id": "ocr-insp-p2-ocr",
+    "document_id": "ocr-insp",
+    "source_file": "scanned_safety_inspections_2025.pdf",
+    "page_number": 2,
+    "section": "Inspection FAC-102",
+    "content_type": "ocr",
+    "text": "[OCR] Facility FAC-102 inspected on 2025-01-21. Status: CONDITIONAL. Air particulate reading: 0.08 ppm. Notes: Chiller unit B requires gasket replacement within 14 days."
+  },
+  {
+    "chunk_id": "ocr-insp-p3-ocr",
+    "document_id": "ocr-insp",
+    "source_file": "scanned_safety_inspections_2025.pdf",
+    "page_number": 3,
+    "section": "Inspection FAC-103",
+    "content_type": "ocr",
+    "text": "[OCR] Facility FAC-103 inspected on 2025-02-03. Status: PASSED. Air particulate reading: 0.01 ppm. Notes: Cleanroom HEPA differential pressure measured at 18 Pa across Zone 3."
+  },
+  {
+    "chunk_id": "ocr-insp-p4-ocr",
+    "document_id": "ocr-insp",
+    "source_file": "scanned_safety_inspections_2025.pdf",
+    "page_number": 4,
+    "section": "Inspection FAC-104",
+    "content_type": "ocr",
+    "text": "[OCR] Facility FAC-104 inspected on 2025-02-17. Status: FAILED. Air particulate reading: 0.19 ppm. Notes: Solvent exhaust fan #2 exceeded particulate threshold; operations halted."
+  },
+  {
+    "chunk_id": "ocr-insp-p5-ocr",
+    "document_id": "ocr-insp",
+    "source_file": "scanned_safety_inspections_2025.pdf",
+    "page_number": 5,
+    "section": "Inspection FAC-105",
+    "content_type": "ocr",
+    "text": "[OCR] Facility FAC-105 inspected on 2025-03-02. Status: PASSED. Air particulate reading: 0.03 ppm. Notes: Fire suppression hydrostatic valve inspected and sealed by inspector R. Patel."
+  },
+  {
+    "chunk_id": "ocr-insp-p6-ocr",
+    "document_id": "ocr-insp",
+    "source_file": "scanned_safety_inspections_2025.pdf",
+    "page_number": 6,
+    "section": "Inspection FAC-106",
+    "content_type": "ocr",
+    "text": "[OCR] Facility FAC-106 inspected on 2025-03-19. Status: PASSED. Air particulate reading: 0.02 ppm. Notes: Server room UPS batteries tested at 98.4% rated capacity."
+  },
+  {
+    "chunk_id": "visual-deck-p1-image",
+    "document_id": "visual-deck",
+    "source_file": "q4_metrics_and_diagrams.pdf",
+    "page_number": 1,
+    "section": "Figure 1: Quarterly Revenue Bar Chart",
+    "content_type": "image",
+    "text": "Figure 1: Quarterly Revenue Bar Chart. Bar chart comparing Q1-Q4 2024 revenue rising steadily from 14.2M to 22.4M with Cloud Subscriptions shown as the tallest stacked bar."
+  },
+  {
+    "chunk_id": "visual-deck-p2-image",
+    "document_id": "visual-deck",
+    "source_file": "q4_metrics_and_diagrams.pdf",
+    "page_number": 2,
+    "section": "Figure 2: P95 Retrieval Latency Line Plot",
+    "content_type": "image",
+    "text": "Figure 2: P95 Retrieval Latency Line Plot. Line graph showing P95 retrieval latency: Dense-only at 14 ms, BM25 at 6 ms, Hybrid RRF at 19 ms, and Hybrid+CrossEncoder at 48 ms."
+  },
+  {
+    "chunk_id": "visual-deck-p3-image",
+    "document_id": "visual-deck",
+    "source_file": "q4_metrics_and_diagrams.pdf",
+    "page_number": 3,
+    "section": "Figure 3: LangGraph ReAct State Diagram",
+    "content_type": "image",
+    "text": "Figure 3: LangGraph ReAct State Diagram. Architecture diagram showing User Query entering Agent node, conditional edge to ToolNode (retrieve, compare, tables, images, verify), looping back to Agent until END."
+  },
+  {
+    "chunk_id": "visual-deck-p4-image",
+    "document_id": "visual-deck",
+    "source_file": "q4_metrics_and_diagrams.pdf",
+    "page_number": 4,
+    "section": "Figure 4: Multi-Tenant Isolation Schematic",
+    "content_type": "image",
+    "text": "Figure 4: Multi-Tenant Isolation Schematic. Diagram illustrating User A accessing only Tenant A chunks in pgvector and Redis while User B requests are isolated to Tenant B."
+  },
+  {
+    "chunk_id": "visual-deck-p5-image",
+    "document_id": "visual-deck",
+    "source_file": "q4_metrics_and_diagrams.pdf",
+    "page_number": 5,
+    "section": "Figure 5: OCR Confidence Heatmap",
+    "content_type": "image",
+    "text": "Figure 5: OCR Confidence Heatmap. Heatmap across 120 scanned pages showing 94% of pages achieving >0.92 OCR confidence after grayscale deskew and Otsu thresholding."
+  },
+  {
+    "chunk_id": "visual-deck-p6-image",
+    "document_id": "visual-deck",
+    "source_file": "q4_metrics_and_diagrams.pdf",
+    "page_number": 6,
+    "section": "Figure 6: Embedding Recall@5 Comparison",
+    "content_type": "image",
+    "text": "Figure 6: Embedding Recall@5 Comparison. Grouped column chart showing Recall@5 improving from 0.71 (BM25) and 0.76 (Dense) to 0.85 (Hybrid RRF) and 0.91 (Hybrid + Reranker)."
+  },
+  {
+    "chunk_id": "sec-policy-p1-text",
+    "document_id": "sec-policy",
+    "source_file": "enterprise_security_and_sla.pdf",
+    "page_number": 1,
+    "section": "SLA Uptime",
+    "content_type": "text",
+    "text": "Enterprise tier guarantees 99.95% monthly API availability excluding scheduled 2-hour Sunday maintenance windows."
+  },
+  {
+    "chunk_id": "sec-policy-p2-text",
+    "document_id": "sec-policy",
+    "source_file": "enterprise_security_and_sla.pdf",
+    "page_number": 2,
+    "section": "Data Retention",
+    "content_type": "text",
+    "text": "Uploaded customer documents are encrypted with AES-256 at rest and purged within 30 days of tenant deletion."
+  },
+  {
+    "chunk_id": "sec-policy-p3-text",
+    "document_id": "sec-policy",
+    "source_file": "enterprise_security_and_sla.pdf",
+    "page_number": 3,
+    "section": "Audit Logging",
+    "content_type": "text",
+    "text": "Every document ingestion, deletion, and retrieval event logs user_id, tenant_id, timestamp, and document_id for 365 days."
+  },
+  {
+    "chunk_id": "sec-policy-p4-text",
+    "document_id": "sec-policy",
+    "source_file": "enterprise_security_and_sla.pdf",
+    "page_number": 4,
+    "section": "Access Control",
+    "content_type": "text",
+    "text": "Production deployments mandate JWT Bearer or X-API-Key authentication with HMAC constant-time digest verification."
+  },
+  {
+    "chunk_id": "sec-policy-p5-text",
+    "document_id": "sec-policy",
+    "source_file": "enterprise_security_and_sla.pdf",
+    "page_number": 5,
+    "section": "PII Redaction",
+    "content_type": "text",
+    "text": "Optional preprocessing redacts SSNs and payment card PANs prior to embedding generation in regulated healthcare tenants."
+  },
+  {
+    "chunk_id": "sec-policy-p6-text",
+    "document_id": "sec-policy",
+    "source_file": "enterprise_security_and_sla.pdf",
+    "page_number": 6,
+    "section": "Incident Response",
+    "content_type": "text",
+    "text": "Confirmed cross-tenant security incidents trigger mandatory customer notification within 24 hours."
+  },
+  {
+    "chunk_id": "sec-policy-p7-text",
+    "document_id": "sec-policy",
+    "source_file": "enterprise_security_and_sla.pdf",
+    "page_number": 7,
+    "section": "Model Governance",
+    "content_type": "text",
+    "text": "Customer tenant documents are never used to train external foundation models hosted on third-party inference providers."
+  }
+]

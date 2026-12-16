@@ -29,6 +29,11 @@ class User:
     created_at: datetime
     is_active: bool = True
     role: str = "user"  # user, admin
+    tenant_id: Optional[str] = None
+
+    def __post_init__(self):
+        if not self.tenant_id:
+            self.tenant_id = self.user_id
 
 
 class JWTAuth:
@@ -155,7 +160,13 @@ class JWTAuth:
             return self.users.get(user_id)
         return None
 
-    def create_user(self, username: str, email: str, role: str = "user") -> User:
+    def create_user(
+        self,
+        username: str,
+        email: str,
+        role: str = "user",
+        tenant_id: Optional[str] = None,
+    ) -> User:
         """
         Create a new user with API key.
 
@@ -163,6 +174,7 @@ class JWTAuth:
             username: Username
             email: Email address
             role: User role
+            tenant_id: Optional tenant scope (defaults to user_id)
 
         Returns:
             Created user
@@ -177,6 +189,7 @@ class JWTAuth:
             api_key=api_key,
             created_at=datetime.now(timezone.utc),
             role=role,
+            tenant_id=tenant_id or user_id,
         )
 
         # Do not retain the plaintext key in the long-lived registry.  The
@@ -273,9 +286,88 @@ class RateLimiter:
         }
 
 
+class RedisRateLimiter:
+    """
+    Shared Redis-backed sliding-window rate limiter with automatic in-memory fallback.
+    """
+
+    def __init__(
+        self,
+        requests_per_minute: int = 60,
+        requests_per_hour: int = 1000,
+        host: Optional[str] = None,
+        port: Optional[int] = None,
+        password: Optional[str] = None,
+        prefix: str = "rag:ratelimit:",
+        redis_client=None,
+    ):
+        self.requests_per_minute = requests_per_minute
+        self.requests_per_hour = requests_per_hour
+        self.prefix = prefix
+        self._fallback = RateLimiter(
+            requests_per_minute=requests_per_minute, requests_per_hour=requests_per_hour
+        )
+        self._redis = redis_client
+
+        if self._redis is None:
+            redis_host = host or os.getenv("REDIS_HOST", "")
+            if redis_host:
+                try:
+                    import redis
+
+                    client = redis.Redis(
+                        host=redis_host,
+                        port=int(port or os.getenv("REDIS_PORT", "6379")),
+                        password=password or os.getenv("REDIS_PASSWORD") or None,
+                        socket_connect_timeout=1,
+                        socket_timeout=1,
+                    )
+                    client.ping()
+                    self._redis = client
+                    logger.info(f"Redis rate limiter connected: {redis_host}")
+                except Exception as exc:
+                    logger.warning(
+                        f"Redis rate limiter unavailable, using in-memory fallback: {exc}"
+                    )
+                    self._redis = None
+
+    def is_allowed(self, user_id: str) -> bool:
+        if self._redis is None:
+            return self._fallback.is_allowed(user_id)
+
+        now = time.time()
+        key = f"{self.prefix}{user_id}"
+        minute_ago = now - 60
+        hour_ago = now - 3600
+        member = f"{now}:{secrets.token_hex(4)}"
+
+        try:
+            pipe = self._redis.pipeline()
+            pipe.zremrangebyscore(key, 0, hour_ago)
+            pipe.zcount(key, minute_ago, "+inf")
+            pipe.zcard(key)
+            _, recent_minute, recent_hour = pipe.execute()
+
+            if int(recent_minute) >= self.requests_per_minute:
+                logger.warning(f"Rate limit exceeded (minute) for {user_id}")
+                return False
+            if int(recent_hour) >= self.requests_per_hour:
+                logger.warning(f"Rate limit exceeded (hour) for {user_id}")
+                return False
+
+            pipe = self._redis.pipeline()
+            pipe.zadd(key, {member: now})
+            pipe.expire(key, 3600)
+            pipe.execute()
+            return True
+        except Exception as exc:
+            logger.warning(f"Redis rate limit check failed, falling back: {exc}")
+            return self._fallback.is_allowed(user_id)
+
+
 # Global instances
 _auth: Optional[JWTAuth] = None
-_rate_limiter: Optional[RateLimiter] = None
+_rate_limiter: Optional[RateLimiter | RedisRateLimiter] = None
 
 
 def get_auth() -> JWTAuth:
@@ -286,11 +378,14 @@ def get_auth() -> JWTAuth:
     return _auth
 
 
-def get_rate_limiter() -> RateLimiter:
-    """Get global rate limiter."""
+def get_rate_limiter():
+    """Get global rate limiter (shared Redis when configured, else in-memory)."""
     global _rate_limiter
     if _rate_limiter is None:
-        _rate_limiter = RateLimiter()
+        if os.getenv("REDIS_HOST"):
+            _rate_limiter = RedisRateLimiter()
+        else:
+            _rate_limiter = RateLimiter()
     return _rate_limiter
 
 

@@ -4,9 +4,8 @@ Combines dense and sparse retrieval with Reciprocal Rank Fusion.
 """
 
 from typing import Dict, List, Optional
-import numpy as np
 
-from .vector_db import Document, SearchResult, VectorStore
+from .vector_db import Document, SearchResult, VectorStore, _matches_metadata
 from ..embeddings import CustomEmbedder
 from ..utils import get_logger, get_config, LoggerMixin
 
@@ -53,7 +52,12 @@ class DenseRetriever(LoggerMixin):
         query_embedding = self.embedder.encode(query)
 
         # Search
-        results = self.vector_store.search(query_embedding, top_k=top_k)
+        if filter_metadata is not None:
+            results = self.vector_store.search(
+                query_embedding, top_k=top_k, filter_metadata=filter_metadata
+            )
+        else:
+            results = self.vector_store.search(query_embedding, top_k=top_k)
 
         # Normalize scores to [0, 1]
         if results:
@@ -126,13 +130,16 @@ class SparseRetriever(LoggerMixin):
 
         self.logger.info(f"Indexed {len(documents)} documents for BM25")
 
-    def retrieve(self, query: str, top_k: int = 20) -> List[SearchResult]:
+    def retrieve(
+        self, query: str, top_k: int = 20, filter_metadata: Optional[Dict] = None
+    ) -> List[SearchResult]:
         """
         Retrieve documents using BM25.
 
         Args:
             query: Query string
             top_k: Number of results to return
+            filter_metadata: Optional metadata/tenant filter
 
         Returns:
             List of SearchResult ordered by BM25 score
@@ -149,14 +156,23 @@ class SparseRetriever(LoggerMixin):
         # Get BM25 scores
         scores = self.bm25.get_scores(query_tokens)
 
-        # Get top-k indices
-        top_indices = np.argsort(scores)[::-1][:top_k]
+        # Restrict candidates to documents matching filter_metadata before ranking
+        eligible_indices = [
+            idx
+            for idx, doc in enumerate(self.documents)
+            if _matches_metadata(doc.metadata, filter_metadata)
+        ]
+        if not eligible_indices:
+            return []
 
-        # Normalize scores
-        max_score = max(scores) if max(scores) > 0 else 1
+        eligible_sorted = sorted(eligible_indices, key=lambda idx: scores[idx], reverse=True)[
+            :top_k
+        ]
+        max_score = max(scores[idx] for idx in eligible_indices)
+        max_score = max_score if max_score > 0 else 1
 
         results = []
-        for rank, idx in enumerate(top_indices):
+        for rank, idx in enumerate(eligible_sorted):
             if scores[idx] > 0:
                 results.append(
                     SearchResult(
@@ -200,7 +216,12 @@ class HybridRetriever(LoggerMixin):
         self.rrf_k = rrf_k or config.retrieval.rrf_k
 
     def retrieve(
-        self, query: str, top_k: int = None, initial_k: int = None, method: str = "rrf"
+        self,
+        query: str,
+        top_k: int = None,
+        initial_k: int = None,
+        method: str = "rrf",
+        filter_metadata: Optional[Dict] = None,
     ) -> List[SearchResult]:
         """
         Retrieve documents using hybrid search.
@@ -210,6 +231,7 @@ class HybridRetriever(LoggerMixin):
             top_k: Final number of results
             initial_k: Initial results from each method
             method: Fusion method ("rrf" or "weighted")
+            filter_metadata: Optional metadata/tenant filter
 
         Returns:
             List of SearchResult with fused scores
@@ -220,8 +242,12 @@ class HybridRetriever(LoggerMixin):
         self.logger.info(f"Hybrid retrieval: {query[:50]}...")
 
         # Get results from both methods
-        dense_results = self.dense_retriever.retrieve(query, top_k=initial_k)
-        sparse_results = self.sparse_retriever.retrieve(query, top_k=initial_k)
+        dense_results = self.dense_retriever.retrieve(
+            query, top_k=initial_k, filter_metadata=filter_metadata
+        )
+        sparse_results = self.sparse_retriever.retrieve(
+            query, top_k=initial_k, filter_metadata=filter_metadata
+        )
 
         self.logger.debug(
             f"Dense: {len(dense_results)} results, " f"Sparse: {len(sparse_results)} results"

@@ -249,14 +249,18 @@ class RAGCache:
         key = f"emb:{self._hash_key(text, model)}"
         return self.backend.set(key, embedding, self.embedding_ttl)
 
-    def get_search_results(self, query: str, top_k: int) -> Optional[Any]:
-        """Get cached search results."""
-        key = f"search:{self._hash_key(query, top_k, self.index_version)}"
+    def get_search_results(
+        self, query: str, top_k: int, filter_metadata: Optional[dict] = None
+    ) -> Optional[Any]:
+        """Get cached search results scoped by tenant/metadata filter."""
+        key = f"search:{self._hash_key(query, top_k, self.index_version, filter_metadata or {})}"
         return self.backend.get(key)
 
-    def set_search_results(self, query: str, top_k: int, results: Any) -> bool:
-        """Cache search results."""
-        key = f"search:{self._hash_key(query, top_k, self.index_version)}"
+    def set_search_results(
+        self, query: str, top_k: int, results: Any, filter_metadata: Optional[dict] = None
+    ) -> bool:
+        """Cache search results scoped by tenant/metadata filter."""
+        key = f"search:{self._hash_key(query, top_k, self.index_version, filter_metadata or {})}"
         return self.backend.set(key, results, self.search_ttl)
 
     def get_response(self, query: str, context_hash: str) -> Optional[str]:

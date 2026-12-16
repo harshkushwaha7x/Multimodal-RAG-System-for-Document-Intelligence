@@ -420,6 +420,48 @@ class ImageExtractor(LoggerMixin):
         parts.append(f"Size: {image_info.get('width', '?')}x{image_info.get('height', '?')}")
         return " ".join(parts)
 
+    def render_pages(
+        self,
+        pdf_path: Union[str, Path],
+        dpi: int = 150,
+        pages: Optional[List[int]] = None,
+    ) -> List[Dict]:
+        """Render PDF pages to PNG images for page-level visual indexing and citations."""
+        try:
+            import fitz
+        except ImportError:
+            self.logger.warning("PyMuPDF not installed; skipping page rendering")
+            return []
+
+        pdf_path = Path(pdf_path)
+        self.output_dir.mkdir(parents=True, exist_ok=True)
+        rendered: List[Dict] = []
+        try:
+            doc = fitz.open(str(pdf_path))
+            scale = dpi / 72.0
+            mat = fitz.Matrix(scale, scale)
+            for page_idx in range(len(doc)):
+                page_num = page_idx + 1
+                if pages and page_num not in pages:
+                    continue
+                page = doc[page_idx]
+                pix = page.get_pixmap(matrix=mat)
+                out_path = self.output_dir / f"{pdf_path.stem}_page_{page_num}.png"
+                pix.save(str(out_path))
+                rendered.append(
+                    {
+                        "path": str(out_path),
+                        "page": page_num,
+                        "width": pix.width,
+                        "height": pix.height,
+                        "content_type": "page_image",
+                    }
+                )
+            doc.close()
+        except Exception as exc:
+            self.logger.warning(f"Page rendering failed for {pdf_path.name}: {exc}")
+        return rendered
+
 
 class OCRProcessor(LoggerMixin):
     """

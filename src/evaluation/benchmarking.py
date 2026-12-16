@@ -334,31 +334,87 @@ class RAGBenchmark(LoggerMixin):
     def benchmark_retrievers(
         self, queries: List[Dict], retrievers: Dict[str, object], top_k: int = 5
     ) -> Dict[str, Dict]:
-        """Compare FAISS/dense, BM25, hybrid, and reranked retrieval.
+        """Compare dense, BM25, hybrid, reranked, query-expansion, and HyDE retrievers.
 
-        ``queries`` contains ``query`` and optional ``relevant_docs`` IDs.  This
-        method measures quality and retrieval latency without invoking an LLM.
+        ``queries`` contains ``query`` (or ``question``) and ``relevant_docs`` (or
+        ``relevant_chunk_ids`` / ``relevant_document_ids``). Evaluates all retrievers
+        on the exact same question set without invoking a generation LLM.
         """
         report = {}
         for name, retriever in retrievers.items():
-            latencies, hits, reciprocal = [], [], []
-            for item in queries:
+            latencies, hits, precisions, recalls, reciprocal, ndcgs = [], [], [], [], [], []
+            failures = []
+            for idx, item in enumerate(queries):
+                q_text = item.get("query") or item.get("question", "")
+                relevant_chunks = set(
+                    item.get("relevant_chunk_ids") or item.get("relevant_docs") or []
+                )
+                relevant_docs = set(item.get("relevant_document_ids") or [])
+                if not relevant_chunks and not relevant_docs:
+                    continue
+
                 started = time.perf_counter()
-                results = retriever.retrieve(item["query"], top_k=top_k)
+                results = retriever.retrieve(q_text, top_k=top_k)
                 latencies.append((time.perf_counter() - started) * 1000)
-                ids = [r.document.id for r in results]
-                relevant = set(item.get("relevant_docs", []))
-                hit_positions = [i + 1 for i, doc_id in enumerate(ids) if doc_id in relevant]
-                hits.append(1.0 if hit_positions else 0.0)
-                reciprocal.append(1.0 / min(hit_positions) if hit_positions else 0.0)
+
+                matched_positions = []
+                matched_keys = set()
+                for rank_pos, res in enumerate(results, 1):
+                    doc = getattr(res, "document", res)
+                    cid = getattr(doc, "id", "")
+                    did = (getattr(doc, "metadata", {}) or {}).get("document_id", "")
+                    if relevant_chunks and cid in relevant_chunks:
+                        matched_positions.append(rank_pos)
+                        matched_keys.add(cid)
+                    elif not relevant_chunks and relevant_docs and did in relevant_docs:
+                        matched_positions.append(rank_pos)
+                        matched_keys.add(did)
+
+                target_set = relevant_chunks if relevant_chunks else relevant_docs
+                hits.append(1.0 if matched_positions else 0.0)
+                precisions.append(len(matched_positions) / len(results) if results else 0.0)
+                recalls.append(len(matched_keys) / len(target_set) if target_set else 0.0)
+                reciprocal.append(1.0 / min(matched_positions) if matched_positions else 0.0)
+
+                dcg = sum(1.0 / np.log2(pos + 1) for pos in matched_positions)
+                ideal_hits = min(len(target_set), top_k)
+                idcg = sum(1.0 / np.log2(pos + 1) for pos in range(1, ideal_hits + 1))
+                ndcgs.append(dcg / idcg if idcg > 0 else 0.0)
+
+                if not matched_positions and len(failures) < 10:
+                    failures.append(
+                        {
+                            "id": item.get("id", f"q-{idx}"),
+                            "question": q_text,
+                            "expected": sorted(target_set),
+                        }
+                    )
+
             report[name] = {
-                "recall_at_k": float(np.mean(hits)) if hits else 0.0,
+                "hit_rate_at_k": float(np.mean(hits)) if hits else 0.0,
+                "precision_at_k": float(np.mean(precisions)) if precisions else 0.0,
+                "recall_at_k": float(np.mean(recalls)) if recalls else 0.0,
                 "mrr_at_k": float(np.mean(reciprocal)) if reciprocal else 0.0,
+                "ndcg_at_k": float(np.mean(ndcgs)) if ndcgs else 0.0,
                 "mean_latency_ms": float(np.mean(latencies)) if latencies else 0.0,
                 "p95_latency_ms": float(np.percentile(latencies, 95)) if latencies else 0.0,
                 "num_queries": len(latencies),
+                "failures": failures,
             }
         return report
+
+    @staticmethod
+    def compare_before_after(
+        baseline: Dict[str, float], candidate: Dict[str, float]
+    ) -> Dict[str, float]:
+        """Compute metric deltas between two retrieval experiments on the same dataset."""
+        keys = ("hit_rate_at_k", "precision_at_k", "recall_at_k", "mrr_at_k", "ndcg_at_k")
+        deltas = {}
+        for key in keys:
+            b_val = float(baseline.get(key, 0.0))
+            c_val = float(candidate.get(key, 0.0))
+            deltas[f"{key}_delta"] = round(c_val - b_val, 6)
+        return deltas
 
 
 if __name__ == "__main__":
