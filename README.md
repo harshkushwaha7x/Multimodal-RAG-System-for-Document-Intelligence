@@ -189,7 +189,8 @@ dependencies from `requirements.txt` installed.
   the available Python environment; the checked-in `venv` also points to a
   missing Python 3.12 executable.
 - Docker image build, live API load test, official RAGAS scoring, GPU testing,
-  and LangSmith tracing: **NOT RUN**.
+  and LangSmith tracing: **NOT RUN**. A Docker build was attempted but was
+  blocked by Docker Buildx filesystem permission errors in the workspace.
 
 To reproduce the full test result in a healthy environment:
 

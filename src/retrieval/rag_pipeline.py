@@ -10,6 +10,7 @@ import time
 from .hybrid_search import HybridRetriever, SearchResult
 from ..utils import get_logger, get_config, LoggerMixin
 from ..mlops.langsmith_tracing import instrument
+from ..api.cache import get_cache
 
 logger = get_logger(__name__)
 config = get_config()
@@ -158,6 +159,7 @@ class RAGPipeline(LoggerMixin):
         self.reranker = reranker
         self.enable_query_expansion = enable_query_expansion
         self.enable_hyde = enable_hyde
+        self.cache = get_cache() if __import__('os').getenv("RAG_CACHE_ENABLED", "false").lower() in {"1", "true", "yes"} else None
         
         self.llm = None
         self.prompt_template = PromptTemplates.CONTEXT_TEMPLATE
@@ -510,7 +512,11 @@ class RAGPipeline(LoggerMixin):
             results_by_id = {}
             score_by_id = {}
             for query_variant in dict.fromkeys(queries):
-                for rank, result in enumerate(self.retriever.retrieve(query_variant, top_k=candidate_k), 1):
+                cached = self.cache.get_search_results(query_variant, candidate_k) if self.cache else None
+                retrieved = cached if cached is not None else self.retriever.retrieve(query_variant, top_k=candidate_k)
+                if self.cache and cached is None:
+                    self.cache.set_search_results(query_variant, candidate_k, retrieved)
+                for rank, result in enumerate(retrieved, 1):
                     results_by_id[result.document.id] = result
                     score_by_id[result.document.id] = score_by_id.get(result.document.id, 0.0) + 1.0 / (60 + rank)
             results = sorted(results_by_id.values(), key=lambda item: score_by_id[item.document.id], reverse=True)

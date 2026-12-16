@@ -31,7 +31,15 @@ def web_search(query: str, max_results: int = 5) -> List[Dict[str, str]]:
         rows = []
         for item in data.get("RelatedTopics", []):
             if isinstance(item, dict) and item.get("Text"):
-                rows.append({"title": item.get("Text", ""), "url": item.get("FirstURL", "")})
+                url = item.get("FirstURL", "")
+                content = ""
+                if url:
+                    try:
+                        page = requests.get(url, timeout=3)
+                        content = page.text[:1200]
+                    except requests.RequestException:
+                        content = ""
+                rows.append({"title": item.get("Text", ""), "url": url, "content": content})
             if len(rows) >= max_results:
                 break
         return rows
@@ -50,7 +58,10 @@ class AgenticRAGWorkflow:
     def _route(self, state: WorkflowState) -> WorkflowState:
         q = state["question"].lower()
         current = ("latest", "today", "current", "news", "recent", "price", "weather")
-        state["route"] = "web" if self.enable_web_search and any(x in q for x in current) else "documents"
+        # Deterministic local classifier: current-information intent plus an
+        # explicit web provider setting is required for web routing.
+        current_intent = any(x in q for x in current) or q.startswith(("who is", "what happened"))
+        state["route"] = "web" if self.enable_web_search and current_intent else "documents"
         return state
 
     def _retrieve(self, state: WorkflowState) -> WorkflowState:
@@ -66,7 +77,7 @@ class AgenticRAGWorkflow:
             state["answer"] = self.answer_fn(state)
         else:
             docs = [getattr(x, "document", x).text for x in state.get("retrieved", [])]
-            web = [x["title"] for x in state.get("web_results", [])]
+            web = [x.get("content") or x.get("title", "") for x in state.get("web_results", [])]
             state["answer"] = "\n".join(docs + web) or "I don't have enough information to answer this question."
         return state
 

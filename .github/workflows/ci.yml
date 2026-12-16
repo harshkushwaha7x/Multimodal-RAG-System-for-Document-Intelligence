@@ -100,15 +100,19 @@ jobs:
       - name: Push to HuggingFace
         env:
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          HF_SPACE: ${{ secrets.HF_SPACE }}
         run: |
-          git clone https://huggingface.co/spaces/${{ secrets.HF_SPACE }} hf_space
-          test -f hf_space/app.py
-          cp requirements.txt hf_space/
-          cp -r src/ hf_space/
-          cd hf_space
+          if [ -z "$HF_TOKEN" ] || [ -z "$HF_SPACE" ]; then
+            echo "Hugging Face deployment skipped: HF_TOKEN or HF_SPACE is not configured."
+            exit 0
+          fi
+          git clone "https://huggingface.co/spaces/$HF_SPACE" hf_space_deploy
+          test -f hf_space_deploy/app.py
+          cp requirements.txt hf_space_deploy/
+          cp -r src/ hf_space_deploy/
+          cd hf_space_deploy
           git config user.email "ci@github.com"
           git config user.name "GitHub CI"
           git add .
           git commit -m "Deploy ${{ github.sha }}" || exit 0
-          git push https://user:$HF_TOKEN@huggingface.co/spaces/${{ secrets.HF_SPACE }}
-        if: ${{ secrets.HF_TOKEN != '' && secrets.HF_SPACE != '' }}
+          git push "https://user:$HF_TOKEN@huggingface.co/spaces/$HF_SPACE"

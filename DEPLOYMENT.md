@@ -225,8 +225,9 @@ Measure concurrency from a separate shell with:
 python scripts/load_test.py --requests 100 --concurrency 10
 ```
 
-The load test reports success count, error count, mean, P50, and P95 response
-latency. Kubernetes uses one replica; set `LANGCHAIN_TRACING_V2=true`,
+The load test supports `--auth-token`, `--query-file`, and `--warmup`, and
+reports success count, error count, mean, P50, P95, throughput, and error rate.
+Kubernetes uses one replica; set `LANGCHAIN_TRACING_V2=true`,
 `LANGCHAIN_API_KEY`, and `LANGCHAIN_PROJECT` to enable LangSmith traces. Web
 search can be disabled with `RAG_ENABLE_WEB_SEARCH=false`.
 

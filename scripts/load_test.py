@@ -6,17 +6,30 @@ import time
 import httpx
 
 
-async def main(url, requests_count, concurrency):
+async def main(url, requests_count, concurrency, auth_token=None, warmup=2, query_file=None):
     semaphore = asyncio.Semaphore(concurrency)
     latencies, errors = [], 0
+    headers = {"Authorization": f"Bearer {auth_token}"} if auth_token else {}
+    questions = []
+    wall_started = time.perf_counter()
+    if query_file:
+        with open(query_file, encoding="utf-8") as handle:
+            questions = [line.strip() for line in handle if line.strip()]
 
     async with httpx.AsyncClient(timeout=120) as client:
+        for index in range(warmup):
+            try:
+                await client.post(url, json={"question": f"warmup {index}"}, headers=headers)
+            except Exception:
+                pass
+
         async def one(index):
             nonlocal errors
             async with semaphore:
                 started = time.perf_counter()
                 try:
-                    response = await client.post(url, json={"question": f"What is document {index}?"})
+                    question = questions[index % len(questions)] if questions else f"What is document {index}?"
+                    response = await client.post(url, json={"question": question}, headers=headers)
                     response.raise_for_status()
                     latencies.append((time.perf_counter() - started) * 1000)
                 except Exception:
@@ -25,9 +38,12 @@ async def main(url, requests_count, concurrency):
 
     ordered = sorted(latencies)
     percentile = lambda p: ordered[min(len(ordered)-1, int(len(ordered)*p/100))] if ordered else 0
+    elapsed = time.perf_counter() - wall_started
     print({"requests": requests_count, "concurrency": concurrency, "successes": len(latencies),
            "errors": errors, "mean_latency_ms": statistics.mean(latencies) if latencies else 0,
-           "p50_latency_ms": percentile(50), "p95_latency_ms": percentile(95)})
+           "p50_latency_ms": percentile(50), "p95_latency_ms": percentile(95),
+           "throughput_requests_per_second": requests_count / max(elapsed, 0.001),
+           "error_rate": errors / max(requests_count, 1)})
 
 
 if __name__ == "__main__":
@@ -35,5 +51,8 @@ if __name__ == "__main__":
     parser.add_argument("--url", default="http://localhost:8000/query")
     parser.add_argument("--requests", type=int, default=30)
     parser.add_argument("--concurrency", type=int, default=6)
+    parser.add_argument("--auth-token")
+    parser.add_argument("--warmup", type=int, default=2)
+    parser.add_argument("--query-file")
     args = parser.parse_args()
-    asyncio.run(main(args.url, args.requests, args.concurrency))
+    asyncio.run(main(args.url, args.requests, args.concurrency, args.auth_token, args.warmup, args.query_file))

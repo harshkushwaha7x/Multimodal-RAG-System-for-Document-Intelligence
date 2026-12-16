@@ -37,7 +37,7 @@ def evaluate_ragas(samples: List[Dict], pipeline=None) -> Dict[str, float]:
             pass
     scores = {"context_precision": [], "context_recall": [], "faithfulness": []}
     for item in samples:
-        contexts = item.get("contexts", [])
+        contexts = item.get("contexts", item.get("reference_contexts", []))
         answer = item.get("answer", item.get("ground_truth", ""))
         truth = _tokens(item.get("ground_truth", ""))
         ctx = _tokens(" ".join(contexts))

@@ -3,30 +3,30 @@ FastAPI Server for Multimodal RAG System.
 Provides REST API endpoints for document processing and Q&A.
 """
 
-from fastapi import FastAPI, HTTPException, UploadFile, File, BackgroundTasks, Depends, Header
+from fastapi import FastAPI, HTTPException, UploadFile, File, Depends, Header
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 from typing import List, Optional
 import tempfile
-import shutil
 from pathlib import Path
-import asyncio
 import time
 from collections import deque
-from src.mlops.langsmith_tracing import instrument
 
 # Add parent to path
 import sys
 sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 
-from src.preprocessing import PDFParser, TextChunker
+from src.preprocessing import PDFParser, TextChunker, CVPipeline
+from src.preprocessing.pdf_parser import ImageExtractor, OCRProcessor
 from src.embeddings import CustomEmbedder
 from src.retrieval import FAISSVectorStore, Document, HybridRetriever, RAGPipeline, DenseRetriever, SparseRetriever
-from src.utils import get_logger
+from src.utils import get_logger, get_config
 from src.api.auth import require_auth
+from src.api.cache import get_cache
 
 logger = get_logger(__name__)
+config = get_config()
 _bearer = HTTPBearer(auto_error=False)
 
 
@@ -69,6 +69,39 @@ def _safe_index_path(value: str) -> Path:
     if candidate != root and root not in candidate.parents:
         raise HTTPException(status_code=400, detail="Index path must be inside artifacts/")
     return candidate
+
+
+def _extract_upload_text(path: Path, filename: str) -> list:
+    """Extract searchable text from PDFs and standalone images with provenance."""
+    chunk_sources = []
+    if path.suffix.lower() in {".png", ".jpg", ".jpeg", ".tif", ".tiff"}:
+        result = CVPipeline().process_image(path)
+        if result.text:
+            chunk_sources.append((result.text, {"page_number": 1, "content_type": "ocr_image"}))
+        return chunk_sources
+
+    parser = PDFParser(extract_tables=True)
+    parsed = parser.parse(path)
+    ocr_pages = {}
+    if any(len(page.text.strip()) < 20 for page in parsed.pages):
+        ocr_pages = {row["page"]: row["text"] for row in OCRProcessor().ocr_pdf(path) if row.get("text")}
+    for page in parsed.pages:
+        page_text = page.text.strip() or ocr_pages.get(page.page_number, "")
+        if page_text:
+            chunk_sources.append((page_text, {"page_number": page.page_number, "content_type": "text" if page.text.strip() else "ocr"}))
+        for table_index, table in enumerate(page.tables, 1):
+            table_text = parser.table_extractor.table_to_text(table)
+            if table_text:
+                chunk_sources.append((table_text, {"page_number": page.page_number, "content_type": "table", "table_id": table_index}))
+    try:
+        image_extractor = ImageExtractor(generate_captions=True)
+        for image in image_extractor.extract_images(path):
+            image_text = image_extractor.image_to_text(image)
+            if image_text:
+                chunk_sources.append((image_text, {"page_number": image["page"], "content_type": "image", "image_path": image["path"]}))
+    except Exception as exc:
+        logger.warning(f"Embedded image extraction skipped for {filename}: {exc}")
+    return chunk_sources
 
 
 # Request/Response models
@@ -160,7 +193,11 @@ async def initialize(model: str = "qwen2"):
         
         rag_pipeline = RAGPipeline(
             retriever=retriever,
-            model_name=model
+            model_name=model,
+            enable_reranking=config.retrieval.enable_reranking,
+            candidate_k=config.retrieval.candidate_k,
+            enable_query_expansion=config.retrieval.enable_query_expansion,
+            enable_hyde=config.retrieval.enable_hyde,
         )
         
         return {"status": "success", "message": f"Initialized with model: {model}"}
@@ -183,7 +220,6 @@ async def ingest_upload(files: List[UploadFile] = File(...)):
         vector_store = FAISSVectorStore(embedding_dim=embedder.embedding_dim)
     
     try:
-        pdf_parser = PDFParser()
         chunker = TextChunker(chunk_size=512, chunk_overlap=50)
         all_chunks = []
         processed_files = []
@@ -193,18 +229,18 @@ async def ingest_upload(files: List[UploadFile] = File(...)):
             if file.content_type not in allowed_types:
                 raise HTTPException(status_code=415, detail=f"Unsupported file type: {file.content_type}")
             # Save to temp file
-            with tempfile.NamedTemporaryFile(delete=False, suffix=".pdf") as tmp:
+            suffix = Path(file.filename or "upload.pdf").suffix.lower() or ".pdf"
+            with tempfile.NamedTemporaryFile(delete=False, suffix=suffix) as tmp:
                 content = await file.read()
                 tmp.write(content)
                 tmp_path = Path(tmp.name)
             
             try:
-                doc = pdf_parser.parse(tmp_path)
-                for page in doc.pages:
-                    chunks = chunker.chunk(page.text)
+                for extracted_text, metadata in _extract_upload_text(tmp_path, file.filename or tmp_path.name):
+                    chunks = chunker.chunk(extracted_text)
                     for chunk in chunks:
+                        chunk.metadata.update(metadata)
                         chunk.metadata["source_file"] = file.filename
-                        chunk.metadata["page_number"] = page.page_number
                         all_chunks.append(chunk)
                 processed_files.append(file.filename)
             finally:
@@ -229,6 +265,7 @@ async def ingest_upload(files: List[UploadFile] = File(...)):
         ]
         
         vector_store.add_documents(documents)
+        get_cache().invalidate_all()
         
         # Auto-initialize RAG pipeline
         dense_retriever = DenseRetriever(vector_store=vector_store, embedder=embedder)
@@ -243,7 +280,11 @@ async def ingest_upload(files: List[UploadFile] = File(...)):
         
         rag_pipeline = RAGPipeline(
             retriever=retriever,
-            model_name="qwen2"
+            model_name="qwen2",
+            enable_reranking=config.retrieval.enable_reranking,
+            candidate_k=config.retrieval.candidate_k,
+            enable_query_expansion=config.retrieval.enable_query_expansion,
+            enable_hyde=config.retrieval.enable_hyde,
         )
         
         return {
@@ -271,7 +312,8 @@ async def ingest_load(request: IngestRequest):
         
         embedder = CustomEmbedder()
         vector_store = FAISSVectorStore(embedding_dim=embedder.embedding_dim)
-        vector_store.load(request.index_path)
+        vector_store.load(str(path))
+        get_cache().invalidate_all()
         
         # Use correct retriever setup
         dense_retriever = DenseRetriever(vector_store=vector_store, embedder=embedder)
@@ -287,7 +329,11 @@ async def ingest_load(request: IngestRequest):
         
         rag_pipeline = RAGPipeline(
             retriever=retriever,
-            model_name="qwen2"
+            model_name="qwen2",
+            enable_reranking=config.retrieval.enable_reranking,
+            candidate_k=config.retrieval.candidate_k,
+            enable_query_expansion=config.retrieval.enable_query_expansion,
+            enable_hyde=config.retrieval.enable_hyde,
         )
         
         return {
@@ -358,13 +404,15 @@ async def agentic_query(request: QueryRequest):
 @app.delete("/documents", dependencies=[Depends(auth_dependency)])
 async def clear_documents():
     """Clear all documents from the index."""
-    global vector_store, embedder
+    global vector_store, embedder, rag_pipeline
     
     if vector_store is None:
         raise HTTPException(status_code=400, detail="System not initialized")
     
     # Reinitialize empty store
     vector_store = FAISSVectorStore(embedding_dim=embedder.embedding_dim)
+    rag_pipeline = None
+    get_cache().invalidate_all()
     
     return {"status": "success", "message": "All documents cleared"}
 

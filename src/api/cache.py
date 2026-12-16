@@ -6,6 +6,7 @@ Implements Redis-based caching for embeddings and responses.
 import hashlib
 import json
 import pickle
+import os
 from typing import Any, Optional, List, Union
 from datetime import timedelta
 
@@ -222,7 +223,11 @@ class RAGCache:
             self.backend = backend
         else:
             # Try Redis first, fallback to in-memory
-            redis_cache = RedisCache()
+            redis_cache = RedisCache(
+                host=os.getenv("REDIS_HOST", "localhost"),
+                port=int(os.getenv("REDIS_PORT", "6379")),
+                password=os.getenv("REDIS_PASSWORD") or None,
+            )
             if redis_cache._redis:
                 self.backend = redis_cache
             else:
