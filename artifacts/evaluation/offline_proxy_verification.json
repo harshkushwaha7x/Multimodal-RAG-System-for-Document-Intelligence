@@ -1,0 +1,10 @@
+{
+  "dataset": "data/evaluation/ragas_dataset.json",
+  "num_samples": 10,
+  "evaluation": {
+    "evaluation_type": "offline_proxy",
+    "context_precision": 0.5251082251082251,
+    "context_recall": 0.42286047286047285,
+    "faithfulness": 0.42286047286047285
+  }
+}
