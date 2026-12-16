@@ -185,10 +185,10 @@ dependencies from `requirements.txt` installed.
 ### Verification status (2026-12-16)
 
 - `git diff --check`: **PASS**
-- `pytest tests -q`: **PASS** — 25 passed in 7.63s in the local Windows
+- `pytest tests -q`: **PASS** — 29 passed in 11.28s in the local Windows
   virtualenv.
 - `ruff check src tests scripts`: **PASS**.
-- `black src tests scripts`: **PASS** — 47 files unchanged after formatting.
+- `black src tests scripts`: **PASS** — 48 files unchanged after formatting.
 - `git diff --check`: **PASS**.
 - `pip install -r requirements.txt`: **PASS** with the Python 3.12-compatible
   PyTorch 2.2.2 and FAISS 1.8.0 pins.
