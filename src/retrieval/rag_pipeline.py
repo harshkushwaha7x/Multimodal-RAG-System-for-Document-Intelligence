@@ -3,9 +3,10 @@ RAG Pipeline Module.
 End-to-end Retrieval-Augmented Generation with LangChain.
 """
 
+import os
+import time
 from dataclasses import dataclass, field
 from typing import Dict, List, Optional, Union
-import time
 
 from .hybrid_search import HybridRetriever, SearchResult
 from ..utils import get_logger, get_config, LoggerMixin
@@ -159,7 +160,7 @@ class RAGPipeline(LoggerMixin):
         self.reranker = reranker
         self.enable_query_expansion = enable_query_expansion
         self.enable_hyde = enable_hyde
-        self.cache = get_cache() if __import__('os').getenv("RAG_CACHE_ENABLED", "false").lower() in {"1", "true", "yes"} else None
+        self.cache = get_cache() if os.getenv("RAG_CACHE_ENABLED", "false").lower() in {"1", "true", "yes"} else None
         
         self.llm = None
         self.prompt_template = PromptTemplates.CONTEXT_TEMPLATE

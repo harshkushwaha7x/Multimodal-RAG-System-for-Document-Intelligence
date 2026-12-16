@@ -3,12 +3,11 @@ Caching Module for RAG System.
 Implements Redis-based caching for embeddings and responses.
 """
 
-import hashlib
 import json
-import pickle
 import os
+import hashlib
+import pickle
 from typing import Any, Optional, List, Union
-from datetime import timedelta
 
 from ..utils import get_logger
 

@@ -6,7 +6,7 @@ Centralized settings using Pydantic for validation.
 from pathlib import Path
 from typing import Literal, Optional
 from pydantic import Field
-from pydantic_settings import BaseSettings
+from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class PathConfig(BaseSettings):
@@ -69,6 +69,8 @@ class RetrievalConfig(BaseSettings):
 
 class LLMConfig(BaseSettings):
     """LLM configuration."""
+
+    model_config = SettingsConfigDict(protected_namespaces=())
     
     model_name: str = "google/flan-t5-base"
     max_new_tokens: int = 512

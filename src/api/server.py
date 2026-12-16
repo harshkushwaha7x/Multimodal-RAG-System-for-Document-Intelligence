@@ -11,6 +11,7 @@ from typing import List, Optional
 import tempfile
 from pathlib import Path
 import time
+import os
 from collections import deque
 
 # Add parent to path
@@ -46,7 +47,7 @@ app = FastAPI(
 # CORS middleware
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[origin.strip() for origin in __import__('os').getenv("CORS_ALLOWED_ORIGINS", "http://localhost:7860").split(",") if origin.strip()],
+    allow_origins=[origin.strip() for origin in os.getenv("CORS_ALLOWED_ORIGINS", "http://localhost:7860").split(",") if origin.strip()],
     allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
