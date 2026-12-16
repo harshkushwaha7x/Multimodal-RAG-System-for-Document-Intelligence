@@ -40,14 +40,16 @@ A production-grade Retrieval-Augmented Generation (RAG) system for intelligent d
 - API key validation
 - Redis caching layer
 - Rate limiting per user
-- Real-time response streaming
 - RAGAS-style evaluation metrics
 - LangGraph agentic routing between document retrieval and web search
 - LangSmith tracing and latency instrumentation
 - Production `/metrics` endpoint and concurrent load testing
 
 ### Evaluation and Benchmarking
-- Versioned RAGAS evaluation dataset in `data/evaluation/ragas_dataset.json`
+- Ten preliminary examples in `data/evaluation/ragas_dataset.json`; the
+  redistributable 52-question expansion is in
+  `data/evaluation/public_questions.json` and each question is marked
+  `review_required: true`.
 - Context Precision, Context Recall, and Faithfulness reporting
 - FAISS/dense, BM25, hybrid, and reranked retrieval comparison
 - Recall@K, MRR@K, mean latency, and P95 latency measurements
@@ -106,6 +108,8 @@ source venv/bin/activate  # Linux/macOS
 
 # Install dependencies
 pip install -r requirements.txt
+
+# Python 3.12 on Windows uses the compatible PyTorch 2.2.2 wheel.
 
 # Download Ollama model
 ollama pull llama3.1:8b
@@ -181,17 +185,25 @@ dependencies from `requirements.txt` installed.
 ### Verification status (2026-12-16)
 
 - `git diff --check`: **PASS**
-- `python -m compileall -q src scripts tests`: **PASS** using the available
-  Python 3.10.18 interpreter.
-- AST parsing of all 39 Python source/test files: **PASS**.
-- `docker compose config --quiet`: **PASS** (Docker emitted only a local
-  permissions warning for the Docker config file).
-- `pytest tests -q`: **NOT RUN** because pytest and NumPy are not installed in
-  the available Python environment; the checked-in `venv` also points to a
-  missing Python 3.12 executable.
-- Docker image build, live API load test, official RAGAS scoring, GPU testing,
-  and LangSmith tracing: **NOT RUN**. A Docker build was attempted but was
-  blocked by Docker Buildx filesystem permission errors in the workspace.
+- `pytest tests -q`: **PASS** — 25 passed in 7.63s in the local Windows
+  virtualenv.
+- `ruff check src tests scripts`: **PASS**.
+- `black src tests scripts`: **PASS** — 47 files unchanged after formatting.
+- `git diff --check`: **PASS**.
+- `pip install -r requirements.txt`: **PASS** with the Python 3.12-compatible
+  PyTorch 2.2.2 and FAISS 1.8.0 pins.
+- `docker compose config --quiet`: **PASS** with validation-only secrets.
+- `python scripts/evaluate.py`: **PASS**; 10 samples produced the explicitly
+  labeled `offline_proxy` report (`context_precision=0.5251082251`,
+  `context_recall=0.4228604729`, `faithfulness=0.4228604729`). These are
+  lexical proxy values, not official RAGAS scores, and no accuracy claim is
+  made from the preliminary set.
+- `docker build`: **NOT RUN TO COMPLETION** — the Docker daemon returned HTTP
+  500 from the Windows Docker Desktop engine.
+- Official RAGAS scoring, GPU inference, Redis-backed caching, LangSmith
+  tracing, OCR/Tesseract, BLIP captioning, Ollama, and live API load testing:
+  **NOT RUN** in this workspace because their services, credentials, system
+  binaries, model downloads, or hardware were unavailable.
 
 To reproduce the full test result in a healthy environment:
 
@@ -260,8 +272,9 @@ generated after deployment rather than treated as fixed project constants.
 - LangSmith, official RAGAS scoring, web search, BLIP captioning, OCR, Ollama,
   Redis, and GPU execution require their respective optional services,
   credentials, system packages, or hardware.
-- The checked-in development environment is broken, so the full test suite and
-  Docker build are currently marked **NOT RUN**, not represented as passing.
+- The Docker daemon and optional external providers must be available before
+  claiming deployment, GPU, live latency, LangSmith, Redis, OCR, BLIP, Ollama,
+  or official RAGAS results.
 
 ## License
 

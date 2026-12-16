@@ -43,7 +43,7 @@ services:
     container_name: rag-postgres
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-rag_user}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-rag_password}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be provided}
       POSTGRES_DB: ${POSTGRES_DB:-rag_db}
     volumes:
       - postgres_data:/var/lib/postgresql/data
@@ -64,7 +64,7 @@ services:
     image: ghcr.io/mlflow/mlflow:v2.9.0
     container_name: rag-mlflow
     environment:
-      MLFLOW_BACKEND_STORE_URI: postgresql://${POSTGRES_USER:-rag_user}:${POSTGRES_PASSWORD:-rag_password}@postgres:5432/mlflow
+      MLFLOW_BACKEND_STORE_URI: postgresql://${POSTGRES_USER:-rag_user}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be provided}@postgres:5432/mlflow
       MLFLOW_DEFAULT_ARTIFACT_ROOT: /mlflow/artifacts
     volumes:
       - mlflow_artifacts:/mlflow/artifacts
@@ -73,7 +73,7 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
-    command: mlflow server --host 0.0.0.0 --port 5000 --backend-store-uri postgresql://${POSTGRES_USER:-rag_user}:${POSTGRES_PASSWORD:-rag_password}@postgres:5432/mlflow --default-artifact-root /mlflow/artifacts
+    command: mlflow server --host 0.0.0.0 --port 5000 --backend-store-uri postgresql://${POSTGRES_USER:-rag_user}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be provided}@postgres:5432/mlflow --default-artifact-root /mlflow/artifacts
     networks:
       - rag-network
     restart: unless-stopped

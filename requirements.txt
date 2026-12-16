@@ -1,7 +1,9 @@
 # -------------------------------
 # Core ML / Deep Learning Stack
 # -------------------------------
-torch==2.1.0
+# PyTorch 2.1.0 has no CPython 3.12 Windows wheel. PyTorch 2.2.2 supports
+# the Python 3.10/3.11/3.12 environments used by this project.
+torch==2.2.2
 transformers==4.40.2 
 sentence-transformers==2.6.1
 accelerate==0.25.0
@@ -15,7 +17,7 @@ langchain-community==0.0.32
 langchain-core==0.1.52
 langchain-huggingface==0.0.3
 langgraph==0.0.51
-langsmith==0.1.67
+langsmith==0.1.147
 
 # Must satisfy both transformers + langchain-huggingface
 huggingface-hub>=0.23.0,<1.0.0
@@ -52,7 +54,7 @@ pdfplumber==0.11.4
 # -------------------------------
 # Vector Database
 # -------------------------------
-faiss-cpu==1.7.4
+faiss-cpu==1.8.0
 
 # -------------------------------
 # Evaluation
@@ -73,7 +75,7 @@ plotly==5.18.0
 # -------------------------------
 python-dotenv==1.0.0
 tqdm==4.66.1
-pydantic==2.5.3
+pydantic==2.14.4
 pydantic-settings==2.1.0
 numpy==1.26.3
 pandas==2.1.4
