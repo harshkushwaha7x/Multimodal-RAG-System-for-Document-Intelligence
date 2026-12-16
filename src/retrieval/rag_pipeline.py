@@ -131,7 +131,12 @@ class RAGPipeline(LoggerMixin):
         model_name: Optional[str] = None,
         max_context_tokens: int = None,
         temperature: float = None,
-        use_langchain: bool = True
+        use_langchain: bool = True,
+        reranker=None,
+        enable_reranking: bool = True,
+        candidate_k: int = None,
+        enable_query_expansion: bool = False,
+        enable_hyde: bool = False
     ):
         """
         Initialize RAG pipeline.
@@ -148,6 +153,11 @@ class RAGPipeline(LoggerMixin):
         self.max_context_tokens = max_context_tokens or config.llm.context_window
         self.temperature = temperature or config.llm.temperature
         self.use_langchain = use_langchain
+        self.enable_reranking = enable_reranking
+        self.candidate_k = candidate_k or config.retrieval.top_k
+        self.reranker = reranker
+        self.enable_query_expansion = enable_query_expansion
+        self.enable_hyde = enable_hyde
         
         self.llm = None
         self.prompt_template = PromptTemplates.CONTEXT_TEMPLATE
@@ -484,10 +494,46 @@ class RAGPipeline(LoggerMixin):
         
         # Retrieve relevant documents
         if self.retriever:
-            results = self.retriever.retrieve(question, top_k=top_k)
+            candidate_k = max(top_k, self.candidate_k) if self.enable_reranking else top_k
+            queries = [question]
+            if self.enable_query_expansion or self.enable_hyde:
+                try:
+                    from .query_expansion import QueryExpander, HyDEExpander
+                    if self.enable_query_expansion:
+                        queries.extend(QueryExpander(use_llm=False).expand(question, num_expansions=2)[1:])
+                    if self.enable_hyde:
+                        hypothetical = HyDEExpander().generate_hypothetical(question)
+                        if hypothetical:
+                            queries.append(hypothetical)
+                except Exception as exc:
+                    self.logger.warning(f"Query expansion unavailable: {exc}")
+            results_by_id = {}
+            score_by_id = {}
+            for query_variant in dict.fromkeys(queries):
+                for rank, result in enumerate(self.retriever.retrieve(query_variant, top_k=candidate_k), 1):
+                    results_by_id[result.document.id] = result
+                    score_by_id[result.document.id] = score_by_id.get(result.document.id, 0.0) + 1.0 / (60 + rank)
+            results = sorted(results_by_id.values(), key=lambda item: score_by_id[item.document.id], reverse=True)
+            for rank, result in enumerate(results):
+                result.rank = rank
+                result.score = score_by_id[result.document.id]
         else:
             self.logger.warning("No retriever configured, using empty context")
             results = []
+
+        # Reranking is part of the normal path, but a missing model/dependency
+        # must not make document Q&A unavailable.
+        rerank_error = None
+        if self.enable_reranking and results:
+            try:
+                if self.reranker is None:
+                    from .reranker import CrossEncoderReranker
+                    self.reranker = CrossEncoderReranker(model_name=config.retrieval.reranker_model)
+                results = self.reranker.rerank_search_results(question, results, top_k=top_k)
+            except Exception as exc:
+                rerank_error = str(exc)
+                self.logger.warning(f"Reranking unavailable; using fused results: {exc}")
+                results = results[:top_k]
         
         # Assemble context
         context, citations = self._assemble_context(results)
@@ -516,9 +562,9 @@ class RAGPipeline(LoggerMixin):
         # Generate answer
         answer = self._generate(prompt)
         
-        # Calculate confidence based on retrieval scores
-        avg_score = sum(c.relevance_score for c in citations) / len(citations) if citations else 0
-        confidence = min(avg_score, 1.0)
+        # Retrieval relevance is not calibrated model confidence.
+        avg_score = sum(c.relevance_score for c in citations) / len(citations) if citations else 0.0
+        confidence = 0.0
         
         latency_ms = (time.time() - start_time) * 1000
         
@@ -533,7 +579,10 @@ class RAGPipeline(LoggerMixin):
             metadata={
                 "model": self.model_name,
                 "num_sources": len(citations),
-                "context_length": len(context)
+                "context_length": len(context),
+                "retrieval_score_mean": avg_score,
+                "reranking_enabled": self.enable_reranking,
+                "reranking_error": rerank_error
             }
         )
     

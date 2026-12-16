@@ -289,14 +289,14 @@ class HybridRetriever(LoggerMixin):
         # Process dense results
         for result in dense_results:
             doc_id = result.document.id
-            rrf_score = 1 / (self.rrf_k + result.rank)
+            rrf_score = 1 / (self.rrf_k + result.rank + 1)
             doc_scores[doc_id] = doc_scores.get(doc_id, 0) + rrf_score
             doc_objects[doc_id] = result.document
         
         # Process sparse results
         for result in sparse_results:
             doc_id = result.document.id
-            rrf_score = 1 / (self.rrf_k + result.rank)
+            rrf_score = 1 / (self.rrf_k + result.rank + 1)
             doc_scores[doc_id] = doc_scores.get(doc_id, 0) + rrf_score
             doc_objects[doc_id] = result.document
         

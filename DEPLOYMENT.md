@@ -214,7 +214,8 @@ journalctl -u rag-api -f
 | Configure FAISS index backup | [ ] |
 # Production verification
 
-The container now starts the FastAPI service with two Uvicorn workers. Deploy it
+The container starts the FastAPI service with one Uvicorn worker because FAISS
+and the pipeline are process-local. Deploy it
 with `docker compose up --build -d`, initialize and ingest through `/initialize`
 and `/ingest/upload`, then verify `/health`, `/status`, and `/metrics`.
 
@@ -225,7 +226,7 @@ python scripts/load_test.py --requests 100 --concurrency 10
 ```
 
 The load test reports success count, error count, mean, P50, and P95 response
-latency. Kubernetes uses two replicas; set `LANGCHAIN_TRACING_V2=true`,
+latency. Kubernetes uses one replica; set `LANGCHAIN_TRACING_V2=true`,
 `LANGCHAIN_API_KEY`, and `LANGCHAIN_PROJECT` to enable LangSmith traces. Web
 search can be disabled with `RAG_ENABLE_WEB_SEARCH=false`.
 

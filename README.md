@@ -143,6 +143,11 @@ Additional production endpoints:
 - `POST /query/agentic` — route a question through the agentic workflow
 - `GET /metrics` — request count and P50/P95/max latency
 
+Authentication is disabled by default for local development. Set
+`AUTH_ENABLED=true`, `ENVIRONMENT=production`, `JWT_SECRET_KEY`, and
+`ADMIN_API_KEY` to require Bearer JWT or `X-API-Key` authentication on query,
+ingestion, initialization, saving, and deletion routes.
+
 ## API Reference
 
 | Endpoint | Method | Description |
@@ -175,12 +180,16 @@ dependencies from `requirements.txt` installed.
 ### Verification status (2026-12-16)
 
 - `git diff --check`: **PASS**
-- Dependency-free source compilation: **BLOCKED** in this workspace because
-  the available Miniconda interpreter exits with Windows status `-1073741790`
-  before running Python, and the checked-in `venv` points to a missing Python
-  3.12 executable.
-- `pytest tests -q`: **NOT RUN** because `pytest` is not available outside the
-  broken virtual environment.
+- `python -m compileall -q src scripts tests`: **PASS** using the available
+  Python 3.10.18 interpreter.
+- AST parsing of all 39 Python source/test files: **PASS**.
+- `docker compose config --quiet`: **PASS** (Docker emitted only a local
+  permissions warning for the Docker config file).
+- `pytest tests -q`: **NOT RUN** because pytest and NumPy are not installed in
+  the available Python environment; the checked-in `venv` also points to a
+  missing Python 3.12 executable.
+- Docker image build, live API load test, official RAGAS scoring, GPU testing,
+  and LangSmith tracing: **NOT RUN**.
 
 To reproduce the full test result in a healthy environment:
 
@@ -226,10 +235,10 @@ Response with Citations
 
 | Metric | Value |
 |--------|-------|
-| Average Response Time | ~40 seconds |
-| Retrieval Method | Hybrid RRF |
-| Reranking Improvement | +15% precision |
-| GPU Memory Usage | ~5 GB |
+| Average Response Time | NOT MEASURED in this workspace |
+| Retrieval Method | Hybrid RRF with optional cross-encoder reranking |
+| Reranking Improvement | NOT MEASURED; benchmark with `RAGBenchmark.benchmark_retrievers()` |
+| GPU Memory Usage | Hardware/model dependent; NOT MEASURED |
 
 For a measured concurrency run against the deployed API:
 
@@ -240,6 +249,17 @@ python scripts/load_test.py --requests 100 --concurrency 10
 This reports successful requests, errors, mean latency, P50 latency, and P95
 latency. The values are environment- and model-dependent and should be
 generated after deployment rather than treated as fixed project constants.
+
+## Current limitations
+
+- FAISS and BM25 state are process-local; production deployment is deliberately
+  configured for one worker and one Kubernetes replica until a shared retrieval
+  backend is introduced.
+- LangSmith, official RAGAS scoring, web search, BLIP captioning, OCR, Ollama,
+  Redis, and GPU execution require their respective optional services,
+  credentials, system packages, or hardware.
+- The checked-in development environment is broken, so the full test suite and
+  Docker build are currently marked **NOT RUN**, not represented as passing.
 
 ## License
 

@@ -6,6 +6,7 @@ Implements JWT-based authentication with rate limiting.
 import os
 import time
 import secrets
+from fastapi import Header, HTTPException
 from datetime import datetime, timedelta
 from typing import Optional, Dict
 from dataclasses import dataclass
@@ -47,7 +48,10 @@ class JWTAuth:
             algorithm: JWT algorithm
             access_token_expire_minutes: Token expiration time
         """
-        self.secret_key = secret_key or os.getenv("JWT_SECRET_KEY", secrets.token_hex(32))
+        configured_secret = secret_key or os.getenv("JWT_SECRET_KEY")
+        if os.getenv("ENVIRONMENT", "development").lower() == "production" and not configured_secret:
+            raise RuntimeError("JWT_SECRET_KEY must be set in production")
+        self.secret_key = configured_secret or secrets.token_hex(32)
         self.algorithm = algorithm
         self.access_token_expire_minutes = access_token_expire_minutes
         
@@ -60,7 +64,10 @@ class JWTAuth:
     
     def _create_default_admin(self):
         """Create a default admin user."""
-        admin_key = os.getenv("ADMIN_API_KEY", "rag-admin-key-12345")
+        admin_key = os.getenv("ADMIN_API_KEY")
+        if not admin_key and os.getenv("ENVIRONMENT", "development").lower() == "production":
+            raise RuntimeError("ADMIN_API_KEY must be set in production")
+        admin_key = admin_key or secrets.token_urlsafe(32)
         admin = User(
             user_id="admin",
             username="admin",
@@ -272,3 +279,20 @@ def get_rate_limiter() -> RateLimiter:
     if _rate_limiter is None:
         _rate_limiter = RateLimiter()
     return _rate_limiter
+
+
+def require_auth(authorization=None, x_api_key: Optional[str] = None) -> User:
+    """Authenticate API-key or Bearer JWT requests when enabled."""
+    if os.getenv("AUTH_ENABLED", "false").lower() not in {"1", "true", "yes"}:
+        return User("development", "development", "", "", datetime.utcnow())
+    auth = get_auth()
+    if x_api_key:
+        user = auth.verify_api_key(x_api_key)
+        if user:
+            return user
+    token = getattr(authorization, "credentials", None) if authorization else None
+    user_id = auth.verify_token(token) if token else None
+    user = auth.users.get(user_id) if user_id else None
+    if user and user.is_active:
+        return user
+    raise HTTPException(status_code=401, detail="Authentication required")

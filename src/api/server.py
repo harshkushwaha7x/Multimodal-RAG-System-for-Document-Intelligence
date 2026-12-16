@@ -3,7 +3,8 @@ FastAPI Server for Multimodal RAG System.
 Provides REST API endpoints for document processing and Q&A.
 """
 
-from fastapi import FastAPI, HTTPException, UploadFile, File, BackgroundTasks
+from fastapi import FastAPI, HTTPException, UploadFile, File, BackgroundTasks, Depends, Header
+from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 from typing import List, Optional
@@ -23,8 +24,17 @@ from src.preprocessing import PDFParser, TextChunker
 from src.embeddings import CustomEmbedder
 from src.retrieval import FAISSVectorStore, Document, HybridRetriever, RAGPipeline, DenseRetriever, SparseRetriever
 from src.utils import get_logger
+from src.api.auth import require_auth
 
 logger = get_logger(__name__)
+_bearer = HTTPBearer(auto_error=False)
+
+
+async def auth_dependency(
+    credentials: Optional[HTTPAuthorizationCredentials] = Depends(_bearer),
+    x_api_key: Optional[str] = Header(default=None),
+):
+    return require_auth(credentials, x_api_key)
 
 # FastAPI app
 app = FastAPI(
@@ -36,8 +46,8 @@ app = FastAPI(
 # CORS middleware
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
+    allow_origins=[origin.strip() for origin in __import__('os').getenv("CORS_ALLOWED_ORIGINS", "http://localhost:7860").split(",") if origin.strip()],
+    allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -49,10 +59,22 @@ embedder: Optional[CustomEmbedder] = None
 _latencies = deque(maxlen=1000)
 
 
+def _safe_index_path(value: str) -> Path:
+    """Restrict persisted indexes to the repository artifacts directory."""
+    root = (Path.cwd() / "artifacts").resolve()
+    candidate = Path(value)
+    if not candidate.is_absolute():
+        candidate = Path.cwd() / candidate
+    candidate = candidate.resolve()
+    if candidate != root and root not in candidate.parents:
+        raise HTTPException(status_code=400, detail="Index path must be inside artifacts/")
+    return candidate
+
+
 # Request/Response models
 class QueryRequest(BaseModel):
-    question: str = Field(..., description="The question to ask")
-    top_k: int = Field(5, description="Number of sources to retrieve")
+    question: str = Field(..., min_length=1, max_length=4000, description="The question to ask")
+    top_k: int = Field(5, ge=1, le=20, description="Number of sources to retrieve")
     model: str = Field("qwen2", description="LLM model to use")
 
 
@@ -118,7 +140,7 @@ async def get_status():
     )
 
 
-@app.post("/initialize")
+@app.post("/initialize", dependencies=[Depends(auth_dependency)])
 async def initialize(model: str = "qwen2"):
     """Initialize the RAG system."""
     global vector_store, rag_pipeline, embedder
@@ -143,12 +165,14 @@ async def initialize(model: str = "qwen2"):
         
         return {"status": "success", "message": f"Initialized with model: {model}"}
     
+    except HTTPException:
+        raise
     except Exception as e:
         logger.error(f"Initialization error: {e}")
         raise HTTPException(status_code=500, detail=str(e))
 
 
-@app.post("/ingest/upload")
+@app.post("/ingest/upload", dependencies=[Depends(auth_dependency)])
 async def ingest_upload(files: List[UploadFile] = File(...)):
     """Upload and process documents."""
     global vector_store, embedder, rag_pipeline
@@ -164,7 +188,10 @@ async def ingest_upload(files: List[UploadFile] = File(...)):
         all_chunks = []
         processed_files = []
         
+        allowed_types = {"application/pdf", "image/png", "image/jpeg", "image/tiff"}
         for file in files:
+            if file.content_type not in allowed_types:
+                raise HTTPException(status_code=415, detail=f"Unsupported file type: {file.content_type}")
             # Save to temp file
             with tempfile.NamedTemporaryFile(delete=False, suffix=".pdf") as tmp:
                 content = await file.read()
@@ -206,7 +233,8 @@ async def ingest_upload(files: List[UploadFile] = File(...)):
         # Auto-initialize RAG pipeline
         dense_retriever = DenseRetriever(vector_store=vector_store, embedder=embedder)
         sparse_retriever = SparseRetriever()
-        sparse_retriever.index_documents(documents)
+        # Re-index the complete collection so FAISS and BM25 stay synchronized.
+        sparse_retriever.index_documents(vector_store.get_all_documents())
         
         retriever = HybridRetriever(
             dense_retriever=dense_retriever,
@@ -224,18 +252,20 @@ async def ingest_upload(files: List[UploadFile] = File(...)):
             "files_processed": processed_files
         }
         
+    except HTTPException:
+        raise
     except Exception as e:
         logger.error(f"Ingestion error: {e}")
         raise HTTPException(status_code=500, detail=str(e))
 
 
-@app.post("/ingest/load")
+@app.post("/ingest/load", dependencies=[Depends(auth_dependency)])
 async def ingest_load(request: IngestRequest):
     """Load existing index from disk."""
     global vector_store, rag_pipeline, embedder
     
     try:
-        path = Path(request.index_path)
+        path = _safe_index_path(request.index_path)
         if not path.exists():
             raise HTTPException(status_code=404, detail=f"Index not found: {path}")
         
@@ -266,12 +296,14 @@ async def ingest_load(request: IngestRequest):
             "index_path": str(path)
         }
         
+    except HTTPException:
+        raise
     except Exception as e:
         logger.error(f"Load error: {e}")
         raise HTTPException(status_code=500, detail=str(e))
 
 
-@app.post("/query", response_model=QueryResponse)
+@app.post("/query", response_model=QueryResponse, dependencies=[Depends(auth_dependency)])
 async def query(request: QueryRequest):
     """Query the RAG system."""
     global rag_pipeline
@@ -309,7 +341,7 @@ async def query(request: QueryRequest):
         raise HTTPException(status_code=500, detail=str(e))
 
 
-@app.post("/query/agentic", response_model=AgenticQueryResponse)
+@app.post("/query/agentic", response_model=AgenticQueryResponse, dependencies=[Depends(auth_dependency)])
 async def agentic_query(request: QueryRequest):
     """Route a question through the LangGraph document/web workflow."""
     if rag_pipeline is None:
@@ -323,7 +355,7 @@ async def agentic_query(request: QueryRequest):
         raise HTTPException(status_code=500, detail=str(exc))
 
 
-@app.delete("/documents")
+@app.delete("/documents", dependencies=[Depends(auth_dependency)])
 async def clear_documents():
     """Clear all documents from the index."""
     global vector_store, embedder
@@ -337,7 +369,7 @@ async def clear_documents():
     return {"status": "success", "message": "All documents cleared"}
 
 
-@app.post("/save")
+@app.post("/save", dependencies=[Depends(auth_dependency)])
 async def save_index(path: str = "artifacts/index"):
     """Save the current index to disk."""
     global vector_store
@@ -346,8 +378,11 @@ async def save_index(path: str = "artifacts/index"):
         raise HTTPException(status_code=400, detail="System not initialized")
     
     try:
-        vector_store.save(path)
-        return {"status": "success", "path": path}
+        safe_path = _safe_index_path(path)
+        vector_store.save(str(safe_path))
+        return {"status": "success", "path": str(safe_path)}
+    except HTTPException:
+        raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 

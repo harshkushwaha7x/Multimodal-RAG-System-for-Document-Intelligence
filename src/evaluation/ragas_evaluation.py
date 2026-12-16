@@ -45,4 +45,7 @@ def evaluate_ragas(samples: List[Dict], pipeline=None) -> Dict[str, float]:
         scores["context_precision"].append(len(ctx & truth) / len(ctx) if ctx else 0.0)
         scores["context_recall"].append(len(ctx & truth) / len(truth) if truth else 0.0)
         scores["faithfulness"].append(len(ans & ctx) / len(ans) if ans else 0.0)
-    return {key: sum(value) / len(value) if value else 0.0 for key, value in scores.items()}
+    return {"evaluation_type": "offline_proxy",
+            "context_precision": sum(scores["context_precision"]) / len(scores["context_precision"]) if scores["context_precision"] else 0.0,
+            "context_recall": sum(scores["context_recall"]) / len(scores["context_recall"]) if scores["context_recall"] else 0.0,
+            "faithfulness": sum(scores["faithfulness"]) / len(scores["faithfulness"]) if scores["faithfulness"] else 0.0}

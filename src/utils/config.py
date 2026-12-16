@@ -56,6 +56,11 @@ class RetrievalConfig(BaseSettings):
     sparse_weight: float = 0.3
     rrf_k: int = 60
     similarity_threshold: float = 0.5
+    enable_reranking: bool = True
+    reranker_model: str = "cross-encoder/ms-marco-MiniLM-L-6-v2"
+    candidate_k: int = 20
+    enable_query_expansion: bool = False
+    enable_hyde: bool = False
     
     # BM25 parameters
     bm25_k1: float = 1.5
@@ -142,6 +147,7 @@ class Config(BaseSettings):
     # General
     seed: int = 42
     debug: bool = False
+    environment: str = "development"
 
 
 # Global config instance

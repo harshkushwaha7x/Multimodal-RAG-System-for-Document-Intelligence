@@ -177,6 +177,10 @@ class RetrievalMetrics(LoggerMixin):
                 return 1.0 / (i + 1)
         
         return 0.0
+
+    def mrr_at_k(self, retrieved: List[str], relevant: List[str], k: int) -> float:
+        """Reciprocal rank of the first relevant result, truncated at K."""
+        return self.mean_reciprocal_rank(retrieved[:k], relevant)
     
     def hit_rate_at_k(
         self,
@@ -249,6 +253,9 @@ class RetrievalMetrics(LoggerMixin):
                 name=f"Hit Rate@{k}",
                 value=hr
             )
+            results[f"mrr@{k}"] = MetricResult(
+                name=f"MRR@{k}", value=self.mrr_at_k(retrieved, relevant, k)
+            )
         
         # MRR (not @K dependent)
         mrr = self.mean_reciprocal_rank(retrieved, relevant)
@@ -277,6 +284,9 @@ class RetrievalMetrics(LoggerMixin):
             results = self.evaluate(retrieved, relevant)
             all_results.append(results)
         
+        if not all_results:
+            return {}
+
         # Average results
         averaged = {}
         for key in all_results[0].keys():

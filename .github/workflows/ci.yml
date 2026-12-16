@@ -54,11 +54,10 @@ jobs:
         run: pip install ruff black isort
       
       - name: Run ruff
-        run: ruff check src/ --ignore E501
+        run: ruff check src/ tests/ scripts/ --ignore E501
       
       - name: Check formatting
-        run: black --check src/
-        continue-on-error: true
+        run: black --check src/ tests/ scripts/
 
   # Build Docker image
   build:
@@ -103,7 +102,7 @@ jobs:
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
         run: |
           git clone https://huggingface.co/spaces/${{ secrets.HF_SPACE }} hf_space
-          cp app_hf.py hf_space/app.py
+          test -f hf_space/app.py
           cp requirements.txt hf_space/
           cp -r src/ hf_space/
           cd hf_space
@@ -112,4 +111,4 @@ jobs:
           git add .
           git commit -m "Deploy ${{ github.sha }}" || exit 0
           git push https://user:$HF_TOKEN@huggingface.co/spaces/${{ secrets.HF_SPACE }}
-        continue-on-error: true
+        if: ${{ secrets.HF_TOKEN != '' && secrets.HF_SPACE != '' }}
