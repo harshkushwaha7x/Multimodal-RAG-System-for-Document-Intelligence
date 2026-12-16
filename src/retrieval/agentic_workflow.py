@@ -4,7 +4,9 @@ The workflow is deliberately provider-neutral.  LangGraph is used when installed
 the small synchronous fallback keeps local tests and offline deployments usable.
 """
 from typing import Any, Dict, List, Optional, TypedDict
+from html import unescape
 import os
+import re
 import requests
 
 
@@ -15,6 +17,14 @@ class WorkflowState(TypedDict, total=False):
     web_results: List[Dict[str, str]]
     answer: str
     trace_id: str
+
+
+def _readable_text(html: str) -> str:
+    """Remove markup/navigation noise before web content reaches generation."""
+    text = re.sub(r"<script[\s\S]*?</script>|<style[\s\S]*?</style>", " ", html, flags=re.I)
+    text = re.sub(r"<[^>]+>", " ", text)
+    text = unescape(text)
+    return re.sub(r"\s+", " ", text).strip()[:1200]
 
 
 def web_search(query: str, max_results: int = 5) -> List[Dict[str, str]]:
@@ -36,7 +46,7 @@ def web_search(query: str, max_results: int = 5) -> List[Dict[str, str]]:
                 if url:
                     try:
                         page = requests.get(url, timeout=3)
-                        content = page.text[:1200]
+                        content = _readable_text(page.text)
                     except requests.RequestException:
                         content = ""
                 rows.append({"title": item.get("Text", ""), "url": url, "content": content})

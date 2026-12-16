@@ -23,9 +23,10 @@ A production-grade Retrieval-Augmented Generation (RAG) system for intelligent d
 
 ### Document Processing
 - PDF text extraction with PyMuPDF
-- Image extraction and captioning (BLIP)
-- Table extraction with structure preservation
-- OCR support for scanned documents (Tesseract)
+- Image extraction and captioning (BLIP), including standalone image OCR
+- Page-accurate table extraction with a pdfplumber fallback for clean Docker environments
+- OCR fallback for scanned or low-text PDF pages using Tesseract
+- Upload size, file-content, duplicate-document, and provenance validation
 
 ### Retrieval System
 - Dense vector search using FAISS

@@ -20,6 +20,9 @@ services:
       - RAG_CACHE_ENABLED=true
       - REDIS_HOST=redis
       - REDIS_PORT=6379
+      - AUTH_ENABLED=true
+      - JWT_SECRET_KEY=${JWT_SECRET_KEY:?JWT_SECRET_KEY must be provided}
+      - ADMIN_API_KEY=${ADMIN_API_KEY:?ADMIN_API_KEY must be provided}
     deploy:
       resources:
         reservations:

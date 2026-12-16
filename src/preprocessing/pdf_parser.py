@@ -83,6 +83,12 @@ class TableExtractor(LoggerMixin):
     
     def _check_dependencies(self):
         """Check if required libraries are available."""
+        self.pdfplumber = None
+        try:
+            import pdfplumber
+            self.pdfplumber = pdfplumber
+        except ImportError:
+            pass
         if self.method == "tabula":
             try:
                 import tabula
@@ -90,7 +96,7 @@ class TableExtractor(LoggerMixin):
                 self.logger.debug("Tabula initialized successfully")
             except ImportError:
                 self.tabula = None
-                self.logger.warning("tabula-py not installed")
+                self.logger.warning("tabula-py not installed; using pdfplumber fallback")
         elif self.method == "camelot":
             try:
                 import camelot
@@ -98,7 +104,7 @@ class TableExtractor(LoggerMixin):
                 self.logger.debug("Camelot initialized successfully")
             except ImportError:
                 self.camelot = None
-                self.logger.warning("camelot-py not installed")
+                self.logger.warning("camelot-py not installed; using pdfplumber fallback")
     
     def extract_tables(
         self,
@@ -122,8 +128,35 @@ class TableExtractor(LoggerMixin):
             return self._extract_with_tabula(pdf_path, pages)
         elif self.method == "camelot" and self.camelot:
             return self._extract_with_camelot(pdf_path, pages)
+        elif self.pdfplumber:
+            return self._extract_with_pdfplumber(pdf_path, pages)
         else:
             self.logger.warning("No table extraction library available")
+            return {}
+
+    def _extract_with_pdfplumber(self, pdf_path: Path, pages: str) -> Dict[int, List[pd.DataFrame]]:
+        """Extract tables with page-accurate mapping and no Java dependency."""
+        result = {}
+        try:
+            selected = None
+            if pages != "all":
+                selected = set()
+                for part in pages.split(","):
+                    bounds = part.split("-")
+                    start = int(bounds[0])
+                    end = int(bounds[-1])
+                    selected.update(range(start, end + 1))
+            with self.pdfplumber.open(str(pdf_path)) as pdf:
+                for page_number, page in enumerate(pdf.pages, 1):
+                    if selected is not None and page_number not in selected:
+                        continue
+                    tables = page.extract_tables() or []
+                    frames = [pd.DataFrame(table) for table in tables if table]
+                    if frames:
+                        result[page_number] = frames
+            return result
+        except Exception as exc:
+            self.logger.warning(f"pdfplumber extraction failed: {exc}")
             return {}
     
     def _extract_with_tabula(
@@ -419,7 +452,8 @@ class OCRProcessor(LoggerMixin):
     def ocr_pdf(
         self,
         pdf_path: Union[str, Path],
-        dpi: int = 300
+        dpi: int = 300,
+        pages: Optional[List[int]] = None
     ) -> List[Dict]:
         """
         Perform OCR on a scanned PDF.
@@ -450,6 +484,8 @@ class OCRProcessor(LoggerMixin):
         doc = fitz.open(str(pdf_path))
         
         for page_num in range(len(doc)):
+            if pages and (page_num + 1) not in pages:
+                continue
             page = doc[page_num]
             
             # Render page to image

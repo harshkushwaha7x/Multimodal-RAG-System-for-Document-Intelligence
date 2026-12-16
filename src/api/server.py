@@ -12,18 +12,19 @@ import tempfile
 from pathlib import Path
 import time
 import os
+import hashlib
 from collections import deque
 
 # Add parent to path
 import sys
 sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 
-from src.preprocessing import PDFParser, TextChunker, CVPipeline
+from src.preprocessing import PDFParser, TextChunker, CVPipeline, make_chunk_id, validate_upload
 from src.preprocessing.pdf_parser import ImageExtractor, OCRProcessor
 from src.embeddings import CustomEmbedder
 from src.retrieval import FAISSVectorStore, Document, HybridRetriever, RAGPipeline, DenseRetriever, SparseRetriever
 from src.utils import get_logger, get_config
-from src.api.auth import require_auth
+from src.api.auth import require_auth, get_rate_limiter
 from src.api.cache import get_cache
 
 logger = get_logger(__name__)
@@ -35,7 +36,20 @@ async def auth_dependency(
     credentials: Optional[HTTPAuthorizationCredentials] = Depends(_bearer),
     x_api_key: Optional[str] = Header(default=None),
 ):
-    return require_auth(credentials, x_api_key)
+    user = require_auth(credentials, x_api_key)
+    if not get_rate_limiter().is_allowed(user.user_id):
+        raise HTTPException(status_code=429, detail="Rate limit exceeded")
+    return user
+
+
+async def admin_dependency(
+    credentials: Optional[HTTPAuthorizationCredentials] = Depends(_bearer),
+    x_api_key: Optional[str] = Header(default=None),
+):
+    user = require_auth(credentials, x_api_key)
+    if os.getenv("AUTH_ENABLED", "false").lower() in {"1", "true", "yes"} and user.role != "admin":
+        raise HTTPException(status_code=403, detail="Administrator role required")
+    return user
 
 # FastAPI app
 app = FastAPI(
@@ -83,13 +97,19 @@ def _extract_upload_text(path: Path, filename: str) -> list:
 
     parser = PDFParser(extract_tables=True)
     parsed = parser.parse(path)
+    weak_pages = [page.page_number for page in parsed.pages if len(page.text.strip()) < 20]
     ocr_pages = {}
-    if any(len(page.text.strip()) < 20 for page in parsed.pages):
-        ocr_pages = {row["page"]: row["text"] for row in OCRProcessor().ocr_pdf(path) if row.get("text")}
+    if weak_pages:
+        ocr_pages = {
+            row["page"]: row["text"]
+            for row in OCRProcessor().ocr_pdf(path, pages=weak_pages)
+            if row.get("text")
+        }
     for page in parsed.pages:
-        page_text = page.text.strip() or ocr_pages.get(page.page_number, "")
+        native_text = page.text.strip()
+        page_text = native_text if len(native_text) >= 20 else ocr_pages.get(page.page_number, "")
         if page_text:
-            chunk_sources.append((page_text, {"page_number": page.page_number, "content_type": "text" if page.text.strip() else "ocr"}))
+            chunk_sources.append((page_text, {"page_number": page.page_number, "content_type": "text" if len(native_text) >= 20 else "ocr"}))
         for table_index, table in enumerate(page.tables, 1):
             table_text = parser.table_extractor.table_to_text(table)
             if table_text:
@@ -174,7 +194,7 @@ async def get_status():
     )
 
 
-@app.post("/initialize", dependencies=[Depends(auth_dependency)])
+@app.post("/initialize", dependencies=[Depends(admin_dependency)])
 async def initialize(model: str = "qwen2"):
     """Initialize the RAG system."""
     global vector_store, rag_pipeline, embedder
@@ -233,15 +253,38 @@ async def ingest_upload(files: List[UploadFile] = File(...)):
             suffix = Path(file.filename or "upload.pdf").suffix.lower() or ".pdf"
             with tempfile.NamedTemporaryFile(delete=False, suffix=suffix) as tmp:
                 content = await file.read()
+                max_bytes = int(os.getenv("MAX_UPLOAD_SIZE_MB", "25")) * 1024 * 1024
+                try:
+                    validate_upload(tmp_path, content, max_bytes)
+                except ValueError as exc:
+                    status = 413 if "size" in str(exc) else 415
+                    raise HTTPException(status_code=status, detail=str(exc)) from exc
+                if suffix in {".png", ".jpg", ".jpeg", ".tif", ".tiff"}:
+                    try:
+                        from PIL import Image
+                        import io
+                        with Image.open(io.BytesIO(content)) as image:
+                            image.verify()
+                    except Exception as exc:
+                        raise HTTPException(status_code=415, detail=f"Invalid image content: {exc}") from exc
                 tmp.write(content)
                 tmp_path = Path(tmp.name)
             
             try:
+                document_id = hashlib.sha256(content).hexdigest()[:16]
                 for extracted_text, metadata in _extract_upload_text(tmp_path, file.filename or tmp_path.name):
                     chunks = chunker.chunk(extracted_text)
-                    for chunk in chunks:
+                    for chunk_index, chunk in enumerate(chunks):
                         chunk.metadata.update(metadata)
                         chunk.metadata["source_file"] = file.filename
+                        chunk.metadata["document_id"] = document_id
+                        chunk.chunk_id = make_chunk_id(
+                            document_id,
+                            metadata.get("page_number", 0),
+                            metadata.get("content_type", "text"),
+                            chunk_index,
+                            chunk.text,
+                        )
                         all_chunks.append(chunk)
                 processed_files.append(file.filename)
             finally:
@@ -264,6 +307,16 @@ async def ingest_upload(files: List[UploadFile] = File(...)):
             )
             for i, c in enumerate(all_chunks)
         ]
+        existing_document_ids = {
+            doc.metadata.get("document_id")
+            for doc in vector_store.get_all_documents()
+        }
+        documents = [
+            doc for doc in documents
+            if doc.metadata.get("document_id") not in existing_document_ids
+        ]
+        if not documents:
+            return {"status": "already_indexed", "chunks_created": 0, "files_processed": processed_files}
         
         vector_store.add_documents(documents)
         get_cache().invalidate_all()
@@ -301,7 +354,7 @@ async def ingest_upload(files: List[UploadFile] = File(...)):
         raise HTTPException(status_code=500, detail=str(e))
 
 
-@app.post("/ingest/load", dependencies=[Depends(auth_dependency)])
+@app.post("/ingest/load", dependencies=[Depends(admin_dependency)])
 async def ingest_load(request: IngestRequest):
     """Load existing index from disk."""
     global vector_store, rag_pipeline, embedder
@@ -402,7 +455,7 @@ async def agentic_query(request: QueryRequest):
         raise HTTPException(status_code=500, detail=str(exc))
 
 
-@app.delete("/documents", dependencies=[Depends(auth_dependency)])
+@app.delete("/documents", dependencies=[Depends(admin_dependency)])
 async def clear_documents():
     """Clear all documents from the index."""
     global vector_store, embedder, rag_pipeline
@@ -418,7 +471,7 @@ async def clear_documents():
     return {"status": "success", "message": "All documents cleared"}
 
 
-@app.post("/save", dependencies=[Depends(auth_dependency)])
+@app.post("/save", dependencies=[Depends(admin_dependency)])
 async def save_index(path: str = "artifacts/index"):
     """Save the current index to disk."""
     global vector_store

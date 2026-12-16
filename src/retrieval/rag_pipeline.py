@@ -477,7 +477,8 @@ class RAGPipeline(LoggerMixin):
         self,
         question: str,
         top_k: int = None,
-        include_citations: bool = True
+        include_citations: bool = True,
+        retrieved_results: Optional[List[SearchResult]] = None
     ) -> RAGResponse:
         """
         Process a query through the RAG pipeline.
@@ -496,7 +497,9 @@ class RAGPipeline(LoggerMixin):
         self.logger.info(f"Processing query: {question[:50]}...")
         
         # Retrieve relevant documents
-        if self.retriever:
+        if retrieved_results is not None:
+            results = list(retrieved_results)
+        elif self.retriever:
             candidate_k = max(top_k, self.candidate_k) if self.enable_reranking else top_k
             queries = [question]
             if self.enable_query_expansion or self.enable_hyde:
@@ -612,7 +615,10 @@ class RAGPipeline(LoggerMixin):
 
         def answer_state(state):
             if state.get("route") == "documents":
-                response = self.query(state["question"])
+                response = self.query(
+                    state["question"],
+                    retrieved_results=state.get("retrieved", []),
+                )
                 state["answer"] = response.answer
                 state["retrieved"] = state.get("retrieved", []) or response.citations
             else:

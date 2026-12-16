@@ -47,6 +47,7 @@ Pillow==10.1.0
 # PDF Processing
 # -------------------------------
 PyMuPDF==1.23.8
+pdfplumber==0.11.4
 
 # -------------------------------
 # Vector Database

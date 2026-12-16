@@ -242,3 +242,9 @@ an offline-compatible report with the same field names.
 `RAGBenchmark.benchmark_retrievers()` accepts named FAISS/dense, BM25, hybrid,
 and reranked retrievers and reports Recall@K, MRR@K, mean latency, and P95
 latency for each configuration.
+
+Production authentication is mandatory in the container and Kubernetes
+examples. Docker Compose requires `JWT_SECRET_KEY` and `ADMIN_API_KEY` from the
+environment. Kubernetes expects an externally created `rag-secrets` Secret;
+the manifest intentionally contains no credentials. FAISS remains process-local,
+so the deployment uses one worker and one replica.
