@@ -1,202 +1,138 @@
 # Deployment Guide
 
-This document provides instructions for deploying the Multimodal RAG System to various environments.
+This guide covers deploying the Multimodal Agentic RAG platform with Docker Compose, Kubernetes, and standalone processes, plus running smoke, load, and evaluation verification.
 
 ## Table of Contents
 
-- [Docker](#docker)
-- [Hugging Face Spaces](#hugging-face-spaces)
-- [Cloud Platforms](#cloud-platforms)
-- [CI/CD Pipeline](#cicd-pipeline)
-- [Monitoring](#monitoring)
+- [Docker Compose (Recommended)](#docker-compose-recommended)
+- [Docker Image](#docker-image)
+- [Kubernetes](#kubernetes)
+- [Environment Configuration](#environment-configuration)
+- [Smoke & Load Testing](#smoke--load-testing)
+- [Evaluation & Experiment Tracking](#evaluation--experiment-tracking)
 - [Production Checklist](#production-checklist)
 
 ---
 
-## Docker
+## Docker Compose (Recommended)
 
-### Building the Image
+`docker-compose.yml` provisions five integrated services:
+1. `rag-app` — FastAPI API gateway (`:8000`) connected to PostgreSQL (`pgvector`), Redis, and MLflow
+2. `rag-web` — Gradio UI (`:7860`) communicating with `rag-app` over HTTP/SSE (`RAG_API_URL=http://rag-app:8000`)
+3. `postgres` — PostgreSQL + `pgvector` initialized via `scripts/init_db.sql`
+4. `redis` — Redis 7 for shared caching, rate limiting, and ingestion queue dispatch
+5. `mlflow` — MLflow tracking server (`:5000`) backed by PostgreSQL
 
-```bash
-docker build -t multimodal-rag .
+### Required Secrets
+
+Create a `.env` file (starting from `.env.example`) with:
+
+```env
+POSTGRES_USER=rag_user
+POSTGRES_PASSWORD=strong-postgres-password
+POSTGRES_DB=rag_db
+JWT_SECRET_KEY=long-random-jwt-secret
+ADMIN_API_KEY=long-random-admin-api-key
 ```
 
-### Running Containers
+### Start Services
 
 ```bash
-# Full application with GPU support
-docker run --gpus all -p 8000:8000 -p 7860:7860 multimodal-rag
+# GPU environment
+docker compose up --build -d
 
-# API server only
-docker run --gpus all -p 8000:8000 multimodal-rag python -m src.api.server
-
-# Web interface only
-docker run --gpus all -p 7860:7860 multimodal-rag python -m src.web.app
-```
-
-### Docker Compose
-
-```bash
-# Start services
-docker-compose up -d
+# CPU-only environment (no NVIDIA GPU required)
+docker compose -f docker-compose.yml -f docker-compose.cpu.yml up --build -d
 
 # View logs
-docker-compose logs -f
+docker compose logs -f rag-app rag-web
 
 # Stop services
-docker-compose down
+docker compose down
 ```
 
 ---
 
-## Hugging Face Spaces
-
-### Deployment Steps
-
-1. Create a new Space at https://huggingface.co/spaces
-2. Select Gradio as the SDK
-3. Choose T4 Small for GPU support
-
-### File Upload
+## Docker Image
 
 ```bash
-git clone https://github.com/harshkushwaha7x/Multimodal-RAG-System-for-Document-Intelligence.git
+# Build image
+docker build -t multimodal-rag:latest .
 
-cp app_hf.py YOUR_SPACE/app.py
-cp requirements.txt YOUR_SPACE/
-cp -r src/ YOUR_SPACE/
+# Run API server
+docker run -p 8000:8000 -e VECTOR_STORE_BACKEND=faiss multimodal-rag:latest
 
-cd YOUR_SPACE
-git add .
-git commit -m "Initial deployment"
-git push
-```
-
-### Environment Variables
-
-Configure in Space settings:
-
-| Variable | Description |
-|----------|-------------|
-| `HF_TOKEN` | Hugging Face access token |
-| `OLLAMA_HOST` | External Ollama server URL (optional) |
-
----
-
-## Cloud Platforms
-
-### AWS EC2
-
-**Instance Configuration:**
-- AMI: Deep Learning AMI (Ubuntu)
-- Instance Type: g4dn.xlarge (T4 GPU)
-- Storage: 50 GB minimum
-
-**Setup Commands:**
-
-```bash
-ssh -i your-key.pem ubuntu@your-ec2-ip
-
-git clone https://github.com/YOUR_REPO/multimodal-rag.git
-cd multimodal-rag
-
-python -m venv venv
-source venv/bin/activate
-pip install -r requirements.txt
-
-curl -fsSL https://ollama.com/install.sh | sh
-ollama pull llama3.1:8b
-
-screen -S rag
-python -m src.api.server --host 0.0.0.0
-```
-
-**Security Group Rules:**
-- Port 8000: API access
-- Port 7860: Web interface
-
-### Google Cloud Platform
-
-```bash
-gcloud compute instances create rag-server \
-  --zone=us-central1-a \
-  --machine-type=n1-standard-4 \
-  --accelerator=type=nvidia-tesla-t4,count=1 \
-  --image-family=pytorch-latest-gpu \
-  --image-project=deeplearning-platform-release \
-  --boot-disk-size=50GB
-```
-
-### Serverless Options
-
-**Railway:**
-- Connect GitHub repository
-- Start command: `python -m src.api.server`
-- Note: No GPU support on free tier
-
-**Render:**
-- Build command: `pip install -r requirements.txt`
-- Start command: `python -m src.api.server`
-
----
-
-## CI/CD Pipeline
-
-Create `.github/workflows/deploy.yml`:
-
-```yaml
-name: Deploy
-
-on:
-  push:
-    branches: [main]
-
-jobs:
-  test:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.10'
-      - run: pip install -r requirements.txt
-      - run: pytest tests/ -v
-
-  deploy:
-    needs: test
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: docker/setup-buildx-action@v3
-      - uses: docker/login-action@v3
-        with:
-          username: ${{ secrets.DOCKER_USERNAME }}
-          password: ${{ secrets.DOCKER_PASSWORD }}
-      - uses: docker/build-push-action@v5
-        with:
-          push: true
-          tags: your-username/multimodal-rag:latest
+# Run Gradio UI connected to an API server
+docker run -p 7860:7860 -e RAG_API_URL=http://host.docker.internal:8000 multimodal-rag:latest python3 -m src.web.app
 ```
 
 ---
 
-## Monitoring
+## Kubernetes
 
-### Health Checks
+Manifests are in `k8s/deployment.yaml`:
+
+1. Create the namespace and secrets out-of-band (never commit secrets):
+   ```bash
+   kubectl apply -f k8s/deployment.yaml
+   kubectl -n rag-system create secret generic rag-secrets \
+     --from-literal=JWT_SECRET_KEY="$(openssl rand -hex 32)" \
+     --from-literal=ADMIN_API_KEY="$(openssl rand -hex 32)"
+   ```
+2. `rag-web` runs as a lightweight HTTP client pointing to `http://rag-api:8000` (no GPU required on the UI pod).
+3. `rag-ingress` rewrites `/api(/|$)(.*)` to `/$2` when routing to `rag-api:8000` and routes `/` to `rag-web:7860`. FastAPI also exposes `/api/*` directly.
+4. To use PostgreSQL + `pgvector` in Kubernetes, set `VECTOR_STORE_BACKEND=postgres` and provide `POSTGRES_HOST`, `POSTGRES_DB`, `POSTGRES_USER`, and `POSTGRES_PASSWORD` in `rag-config` / `rag-secrets`.
+
+---
+
+## Environment Configuration
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `VECTOR_STORE_BACKEND` | `postgres` | `postgres` (pgvector) or `faiss` |
+| `POSTGRES_HOST` / `POSTGRES_PORT` | `localhost` / `5432` | PostgreSQL endpoint |
+| `REDIS_HOST` / `REDIS_PORT` | `localhost` / `6379` | Redis endpoint for cache & `RedisRateLimiter` |
+| `AUTH_ENABLED` | `false` (`true` in prod) | Enforce Bearer JWT / `X-API-Key` authentication |
+| `LLM_PROVIDER` | *(empty = local HF)* | `groq`, `openrouter`, `openai`, or `ollama` |
+| `LLM_FALLBACK_PROVIDERS` | *(empty)* | Comma-separated fallback provider chain |
+| `ENABLE_VISUAL_RETRIEVAL` | `true` | Enable CLIP/SigLIP page & image indexing |
+| `CHECKPOINT_DB_PATH` | `artifacts/checkpoints/conversations.db` | SQLite LangGraph conversation checkpoints |
+| `OBJECT_STORAGE_DIR` | `artifacts/uploads` | Durable uploaded binary storage (or set `S3_BUCKET`) |
+| `INGESTION_JOBS_DB_PATH` | `artifacts/jobs/ingestion_jobs.db` | Durable async ingestion job registry |
+| `LANGCHAIN_TRACING_V2` | `false` | Set `true` with `LANGCHAIN_API_KEY` for LangSmith |
+
+---
+
+## Smoke & Load Testing
+
+After starting the API server, verify the end-to-end pipeline:
 
 ```bash
-curl http://localhost:8000/health
-curl http://localhost:8000/status
+# End-to-end deployment smoke test
+python scripts/smoke_test.py --url http://localhost:8000 --api-key "$ADMIN_API_KEY"
+
+# Concurrent query load test
+python scripts/load_test.py --url http://localhost:8000/query --requests 100 --concurrency 10
 ```
 
-### Log Access
+Health & observability endpoints:
+- `GET /health` — liveness
+- `GET /ready` — readiness (pipeline & vector store initialized)
+- `GET /status` — document count & active model
+- `GET /metrics` — request count, errors, P50/P95/max latency, and cumulative token usage
+
+---
+
+## Evaluation & Experiment Tracking
+
+Run the fixed 112-question evaluation dataset and 6-experiment retrieval benchmark:
 
 ```bash
-# Docker
-docker logs -f container_name
+# 6-experiment retrieval benchmark (dense, BM25, hybrid, reranked, query expansion, HyDE)
+python scripts/benchmark_retrieval.py --output artifacts/evaluation/retrieval_benchmark.json
 
-# Systemd
-journalctl -u rag-api -f
+# RAGAS / proxy evaluation with MLflow tracking
+python scripts/evaluate.py --dataset data/evaluation/ragas_dataset.json --output artifacts/evaluation/eval_report.json
 ```
 
 ---
@@ -205,46 +141,11 @@ journalctl -u rag-api -f
 
 | Item | Status |
 |------|--------|
-| Set strong JWT_SECRET_KEY | [ ] |
-| Configure HTTPS (nginx/caddy) | [ ] |
-| Set appropriate rate limits | [ ] |
-| Enable Redis caching | [ ] |
-| Configure log rotation | [ ] |
-| Set up monitoring (Prometheus/Grafana) | [ ] |
-| Configure FAISS index backup | [ ] |
-# Production verification
-
-The container starts the FastAPI service with one Uvicorn worker because FAISS
-and the pipeline are process-local. Deploy it
-with `docker compose up --build -d`, initialize and ingest through `/initialize`
-and `/ingest/upload`, then verify `/health`, `/status`, and `/metrics`.
-
-Measure concurrency from a separate shell with:
-
-```bash
-python scripts/load_test.py --requests 100 --concurrency 10
-```
-
-The load test supports `--auth-token`, `--query-file`, and `--warmup`, and
-reports success count, error count, mean, P50, P95, throughput, and error rate.
-Kubernetes uses one replica; set `LANGCHAIN_TRACING_V2=true`,
-`LANGCHAIN_API_KEY`, and `LANGCHAIN_PROJECT` to enable LangSmith traces. Web
-search can be disabled with `RAG_ENABLE_WEB_SEARCH=false`.
-
-## Evaluation and retrieval benchmark
-
-`data/evaluation/ragas_dataset.json` is the versioned evaluation set. Run the
-RAGAS evaluator from Python using `load_ragas_dataset()` and
-`evaluate_ragas()`; with RAGAS installed it reports Context Precision, Context
-Recall, and Faithfulness through the official evaluator, and otherwise provides
-an offline-compatible report with the same field names.
-
-`RAGBenchmark.benchmark_retrievers()` accepts named FAISS/dense, BM25, hybrid,
-and reranked retrievers and reports Recall@K, MRR@K, mean latency, and P95
-latency for each configuration.
-
-Production authentication is mandatory in the container and Kubernetes
-examples. Docker Compose requires `JWT_SECRET_KEY` and `ADMIN_API_KEY` from the
-environment. Kubernetes expects an externally created `rag-secrets` Secret;
-the manifest intentionally contains no credentials. FAISS remains process-local,
-so the deployment uses one worker and one replica.
+| Set `ENVIRONMENT=production` & `AUTH_ENABLED=true` | [ ] |
+| Provide strong `JWT_SECRET_KEY` and `ADMIN_API_KEY` via Secrets | [ ] |
+| Use PostgreSQL + `pgvector` (`VECTOR_STORE_BACKEND=postgres`) | [ ] |
+| Enable Redis caching & `RedisRateLimiter` (`REDIS_HOST`, `RAG_CACHE_ENABLED=true`) | [ ] |
+| Persist `/app/artifacts` (checkpoints, object uploads, job DB, visual assets) | [ ] |
+| Configure `LLM_PROVIDER` + `LLM_FALLBACK_PROVIDERS` and API keys | [ ] |
+| Enable LangSmith (`LANGCHAIN_TRACING_V2=true`) and MLflow (`MLFLOW_TRACKING_URI`) | [ ] |
+| Run `scripts/smoke_test.py` and `scripts/load_test.py` after deploy | [ ] |
