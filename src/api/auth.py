@@ -6,11 +6,12 @@ Implements JWT-based authentication with rate limiting.
 import os
 import time
 import secrets
-from fastapi import Header, HTTPException
+import hashlib
+import hmac
+from fastapi import HTTPException
 from datetime import datetime, timedelta
 from typing import Optional, Dict
 from dataclasses import dataclass
-from functools import wraps
 
 from ..utils import get_logger
 
@@ -57,7 +58,7 @@ class JWTAuth:
         
         # In-memory user store (replace with database in production)
         self.users: Dict[str, User] = {}
-        self.api_keys: Dict[str, str] = {}  # api_key -> user_id
+        self.api_keys: Dict[str, str] = {}  # sha256(api_key) -> user_id
         
         # Create default admin user
         self._create_default_admin()
@@ -77,7 +78,7 @@ class JWTAuth:
             role="admin"
         )
         self.users["admin"] = admin
-        self.api_keys[admin_key] = "admin"
+        self.api_keys[self._hash_api_key(admin_key)] = "admin"
         logger.info("Default admin user created")
     
     def create_access_token(self, user_id: str, expires_delta: Optional[timedelta] = None) -> str:
@@ -136,7 +137,11 @@ class JWTAuth:
         Returns:
             User if valid, None otherwise
         """
-        user_id = self.api_keys.get(api_key)
+        digest = self._hash_api_key(api_key)
+        user_id = next(
+            (candidate for stored, candidate in self.api_keys.items() if hmac.compare_digest(stored, digest)),
+            None,
+        )
         if user_id:
             return self.users.get(user_id)
         return None
@@ -166,10 +171,14 @@ class JWTAuth:
         )
         
         self.users[user_id] = user
-        self.api_keys[api_key] = user_id
+        self.api_keys[self._hash_api_key(api_key)] = user_id
         
         logger.info(f"Created user: {username}")
         return user
+
+    @staticmethod
+    def _hash_api_key(api_key: str) -> str:
+        return hashlib.sha256(api_key.encode("utf-8")).hexdigest()
 
 
 class RateLimiter:

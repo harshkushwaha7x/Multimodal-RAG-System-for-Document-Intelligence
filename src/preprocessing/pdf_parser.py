@@ -166,30 +166,36 @@ class TableExtractor(LoggerMixin):
     ) -> Dict[int, List[pd.DataFrame]]:
         """Extract tables using Tabula."""
         try:
-            # Read all tables
-            tables = self.tabula.read_pdf(
-                str(pdf_path),
-                pages=pages,
-                multiple_tables=True,
-                pandas_options={'header': None}
-            )
-            
-            # Group by page (tabula returns flat list)
-            # For simplicity, assume sequential pages
             result = {}
-            for i, table in enumerate(tables):
-                if not table.empty:
-                    page_num = i + 1
-                    if page_num not in result:
-                        result[page_num] = []
-                    result[page_num].append(table)
-            
-            self.logger.debug(f"Extracted {len(tables)} tables")
+            for page_num in self._page_numbers(pdf_path, pages):
+                tables = self.tabula.read_pdf(
+                    str(pdf_path), pages=str(page_num), multiple_tables=True,
+                    pandas_options={"header": None}
+                )
+                result[page_num] = [table for table in tables if not table.empty]
+                if not result[page_num]:
+                    result.pop(page_num)
+            self.logger.debug(f"Extracted {sum(len(items) for items in result.values())} tables")
             return result
             
         except Exception as e:
             self.logger.error(f"Tabula extraction failed: {e}")
             return {}
+
+    def _page_numbers(self, pdf_path: Path, pages: str) -> List[int]:
+        """Expand a page selector without guessing table-to-page positions."""
+        if pages != "all":
+            output = []
+            for part in pages.split(","):
+                bounds = [int(value) for value in part.split("-")]
+                output.extend(range(bounds[0], bounds[-1] + 1))
+            return output
+        try:
+            import fitz
+            with fitz.open(str(pdf_path)) as document:
+                return list(range(1, len(document) + 1))
+        except Exception:
+            return []
     
     def _extract_with_camelot(
         self,

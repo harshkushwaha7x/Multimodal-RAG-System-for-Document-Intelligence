@@ -5,6 +5,7 @@ sys.path.insert(0, str(Path(__file__).parent.parent))
 
 from src.evaluation.metrics import RetrievalMetrics
 from src.retrieval.agentic_workflow import AgenticRAGWorkflow
+import src.retrieval.agentic_workflow as workflow_module
 
 
 def test_retrieval_metrics_are_distinct():
@@ -31,3 +32,26 @@ def test_agentic_document_route_reuses_retriever():
     assert state["route"] == "documents"
     assert retriever.calls == 1
     assert "enough information" in state["answer"]
+
+
+def test_agentic_web_route_uses_content_and_skips_documents(monkeypatch):
+    class Retriever:
+        def __init__(self):
+            self.calls = 0
+
+        def retrieve(self, query):
+            self.calls += 1
+            return []
+
+    monkeypatch.setattr(
+        workflow_module,
+        "web_search",
+        lambda query: [{"title": "Source", "url": "https://example.test", "content": "Actual evidence"}],
+    )
+    retriever = Retriever()
+    state = AgenticRAGWorkflow(retriever=retriever, enable_web_search=True).invoke(
+        "What is the latest news?"
+    )
+    assert state["route"] == "web"
+    assert retriever.calls == 0
+    assert "Actual evidence" in state["answer"]

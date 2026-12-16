@@ -6,9 +6,10 @@ End-to-end Retrieval-Augmented Generation with LangChain.
 import os
 import time
 from dataclasses import dataclass, field
-from typing import Dict, List, Optional, Union
+from typing import Dict, List, Optional
 
 from .hybrid_search import HybridRetriever, SearchResult
+from .vector_db import Document
 from ..utils import get_logger, get_config, LoggerMixin
 from ..mlops.langsmith_tracing import instrument
 from ..api.cache import get_cache
@@ -517,6 +518,19 @@ class RAGPipeline(LoggerMixin):
             score_by_id = {}
             for query_variant in dict.fromkeys(queries):
                 cached = self.cache.get_search_results(query_variant, candidate_k) if self.cache else None
+                if isinstance(cached, list) and cached and isinstance(cached[0], dict):
+                    cached = [
+                        SearchResult(
+                            document=Document(
+                                id=item["id"],
+                                text=item.get("text", ""),
+                                metadata=item.get("metadata", {}),
+                            ),
+                            score=float(item.get("score", 0.0)),
+                            rank=int(item.get("rank", 0)),
+                        )
+                        for item in cached
+                    ]
                 retrieved = cached if cached is not None else self.retriever.retrieve(query_variant, top_k=candidate_k)
                 if self.cache and cached is None:
                     self.cache.set_search_results(query_variant, candidate_k, retrieved)
@@ -622,7 +636,11 @@ class RAGPipeline(LoggerMixin):
                 state["answer"] = response.answer
                 state["retrieved"] = state.get("retrieved", []) or response.citations
             else:
-                context = "\n".join(x.get("title", "") for x in state.get("web_results", []))
+                context = "\n\n".join(
+                    f"{item.get('content') or item.get('title', '')}\nSource: {item.get('url', '')}"
+                    for item in state.get("web_results", [])
+                    if item.get("content") or item.get("title")
+                )
                 state["answer"] = context or "I don't have enough information to answer this question."
             return state["answer"]
 

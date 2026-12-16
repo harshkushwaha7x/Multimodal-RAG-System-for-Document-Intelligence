@@ -3,7 +3,7 @@
 The workflow is deliberately provider-neutral.  LangGraph is used when installed;
 the small synchronous fallback keeps local tests and offline deployments usable.
 """
-from typing import Any, Dict, List, Optional, TypedDict
+from typing import Any, Dict, List, TypedDict
 from html import unescape
 import os
 import re
@@ -46,6 +46,7 @@ def web_search(query: str, max_results: int = 5) -> List[Dict[str, str]]:
                 if url:
                     try:
                         page = requests.get(url, timeout=3)
+                        page.raise_for_status()
                         content = _readable_text(page.text)
                     except requests.RequestException:
                         content = ""
@@ -87,7 +88,11 @@ class AgenticRAGWorkflow:
             state["answer"] = self.answer_fn(state)
         else:
             docs = [getattr(x, "document", x).text for x in state.get("retrieved", [])]
-            web = [x.get("content") or x.get("title", "") for x in state.get("web_results", [])]
+            web = [
+                f"{item.get('content') or item.get('title', '')}\nSource: {item.get('url', '')}"
+                for item in state.get("web_results", [])
+                if item.get("content") or item.get("title")
+            ]
             state["answer"] = "\n".join(docs + web) or "I don't have enough information to answer this question."
         return state
 
@@ -95,13 +100,15 @@ class AgenticRAGWorkflow:
         try:
             from langgraph.graph import END, StateGraph
             graph = StateGraph(WorkflowState)
-            graph.add_node("route", self._route)
+            graph.add_node("route_question", self._route)
             graph.add_node("retrieve", self._retrieve)
             graph.add_node("web_search", self._search)
             graph.add_node("answer", self._answer)
-            graph.set_entry_point("route")
-            graph.add_conditional_edges("route", lambda s: s["route"], {"documents": "retrieve", "web": "web_search"})
-            graph.add_edge("retrieve", "answer"); graph.add_edge("web_search", "answer"); graph.add_edge("answer", END)
+            graph.set_entry_point("route_question")
+            graph.add_conditional_edges("route_question", lambda s: s["route"], {"documents": "retrieve", "web": "web_search"})
+            graph.add_edge("retrieve", "answer")
+            graph.add_edge("web_search", "answer")
+            graph.add_edge("answer", END)
             return graph.compile()
         except ImportError:
             return None

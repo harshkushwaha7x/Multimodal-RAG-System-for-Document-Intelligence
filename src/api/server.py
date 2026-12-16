@@ -47,6 +47,8 @@ async def admin_dependency(
     x_api_key: Optional[str] = Header(default=None),
 ):
     user = require_auth(credentials, x_api_key)
+    if not get_rate_limiter().is_allowed(user.user_id):
+        raise HTTPException(status_code=429, detail="Rate limit exceeded")
     if os.getenv("AUTH_ENABLED", "false").lower() in {"1", "true", "yes"} and user.role != "admin":
         raise HTTPException(status_code=403, detail="Administrator role required")
     return user
@@ -107,7 +109,7 @@ def _extract_upload_text(path: Path, filename: str) -> list:
         }
     for page in parsed.pages:
         native_text = page.text.strip()
-        page_text = native_text if len(native_text) >= 20 else ocr_pages.get(page.page_number, "")
+        page_text = native_text if len(native_text) >= 20 else (ocr_pages.get(page.page_number, "") or native_text)
         if page_text:
             chunk_sources.append((page_text, {"page_number": page.page_number, "content_type": "text" if len(native_text) >= 20 else "ocr"}))
         for table_index, table in enumerate(page.tables, 1):
@@ -115,7 +117,10 @@ def _extract_upload_text(path: Path, filename: str) -> list:
             if table_text:
                 chunk_sources.append((table_text, {"page_number": page.page_number, "content_type": "table", "table_id": table_index}))
     try:
-        image_extractor = ImageExtractor(generate_captions=True)
+        image_extractor = ImageExtractor(
+            output_dir=Path("artifacts") / "images" / path.stem,
+            generate_captions=True,
+        )
         for image in image_extractor.extract_images(path):
             image_text = image_extractor.image_to_text(image)
             if image_text:
@@ -123,6 +128,21 @@ def _extract_upload_text(path: Path, filename: str) -> list:
     except Exception as exc:
         logger.warning(f"Embedded image extraction skipped for {filename}: {exc}")
     return chunk_sources
+
+
+async def _read_upload_limited(upload: UploadFile, max_bytes: int) -> bytes:
+    """Read an upload in bounded chunks and stop before exceeding the limit."""
+    chunks = []
+    total = 0
+    while True:
+        chunk = await upload.read(1024 * 1024)
+        if not chunk:
+            break
+        total += len(chunk)
+        if total > max_bytes:
+            raise HTTPException(status_code=413, detail="Uploaded file exceeds the configured size limit")
+        chunks.append(chunk)
+    return b"".join(chunks)
 
 
 # Request/Response models
@@ -173,6 +193,14 @@ class MetricsResponse(BaseModel):
 async def health_check():
     """Health check endpoint."""
     return HealthResponse(status="healthy", version="1.0.0")
+
+
+@app.get("/ready", response_model=HealthResponse)
+async def readiness_check():
+    """Readiness requires an initialized pipeline and vector store."""
+    if rag_pipeline is None or vector_store is None:
+        raise HTTPException(status_code=503, detail="RAG system is not initialized")
+    return HealthResponse(status="ready", version="1.0.0")
 
 
 @app.get("/metrics", response_model=MetricsResponse)
@@ -245,32 +273,31 @@ async def ingest_upload(files: List[UploadFile] = File(...)):
         all_chunks = []
         processed_files = []
         
-        allowed_types = {"application/pdf", "image/png", "image/jpeg", "image/tiff"}
+        allowed_extensions = {".pdf", ".png", ".jpg", ".jpeg", ".tif", ".tiff"}
         for file in files:
-            if file.content_type not in allowed_types:
-                raise HTTPException(status_code=415, detail=f"Unsupported file type: {file.content_type}")
-            # Save to temp file
             suffix = Path(file.filename or "upload.pdf").suffix.lower() or ".pdf"
-            with tempfile.NamedTemporaryFile(delete=False, suffix=suffix) as tmp:
-                content = await file.read()
-                max_bytes = int(os.getenv("MAX_UPLOAD_SIZE_MB", "25")) * 1024 * 1024
-                try:
-                    validate_upload(tmp_path, content, max_bytes)
-                except ValueError as exc:
-                    status = 413 if "size" in str(exc) else 415
-                    raise HTTPException(status_code=status, detail=str(exc)) from exc
-                if suffix in {".png", ".jpg", ".jpeg", ".tif", ".tiff"}:
-                    try:
-                        from PIL import Image
-                        import io
-                        with Image.open(io.BytesIO(content)) as image:
-                            image.verify()
-                    except Exception as exc:
-                        raise HTTPException(status_code=415, detail=f"Invalid image content: {exc}") from exc
-                tmp.write(content)
-                tmp_path = Path(tmp.name)
-            
+            if suffix not in allowed_extensions:
+                raise HTTPException(status_code=415, detail="Unsupported file extension")
+            tmp_path = None
             try:
+                with tempfile.NamedTemporaryFile(delete=False, suffix=suffix) as tmp:
+                    tmp_path = Path(tmp.name)
+                    max_bytes = int(os.getenv("MAX_UPLOAD_SIZE_MB", "25")) * 1024 * 1024
+                    content = await _read_upload_limited(file, max_bytes)
+                    try:
+                        validate_upload(tmp_path, content, max_bytes)
+                    except ValueError as exc:
+                        status = 413 if "size" in str(exc) else 415
+                        raise HTTPException(status_code=status, detail=str(exc)) from exc
+                    if suffix in {".png", ".jpg", ".jpeg", ".tif", ".tiff"}:
+                        try:
+                            from PIL import Image
+                            import io
+                            with Image.open(io.BytesIO(content)) as image:
+                                image.verify()
+                        except Exception as exc:
+                            raise HTTPException(status_code=415, detail="Invalid image content") from exc
+                    tmp.write(content)
                 document_id = hashlib.sha256(content).hexdigest()[:16]
                 for extracted_text, metadata in _extract_upload_text(tmp_path, file.filename or tmp_path.name):
                     chunks = chunker.chunk(extracted_text)
@@ -288,7 +315,8 @@ async def ingest_upload(files: List[UploadFile] = File(...)):
                         all_chunks.append(chunk)
                 processed_files.append(file.filename)
             finally:
-                tmp_path.unlink()
+                if tmp_path and tmp_path.exists():
+                    tmp_path.unlink()
         
         if not all_chunks:
             raise HTTPException(status_code=400, detail="No text extracted")

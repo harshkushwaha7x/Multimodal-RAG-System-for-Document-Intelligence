@@ -14,8 +14,8 @@ langchain==0.1.16
 langchain-community==0.0.32
 langchain-core==0.1.52
 langchain-huggingface==0.0.3
-langgraph>=0.0.40
-langsmith>=0.1.0
+langgraph==0.0.51
+langsmith==0.1.67
 
 # Must satisfy both transformers + langchain-huggingface
 huggingface-hub>=0.23.0,<1.0.0
@@ -58,8 +58,8 @@ faiss-cpu==1.7.4
 # Evaluation
 # -------------------------------
 rouge-score==0.1.2
-ragas>=0.1.7
-datasets>=2.18.0
+ragas==0.1.7
+datasets==2.19.1
 
 # -------------------------------
 # Visualization

@@ -6,8 +6,8 @@ Implements Redis-based caching for embeddings and responses.
 import json
 import os
 import hashlib
-import pickle
-from typing import Any, Optional, List, Union
+import time
+from typing import Any, List, Optional
 
 from ..utils import get_logger
 
@@ -146,7 +146,7 @@ class RedisCache(CacheBackend):
         try:
             data = self._redis.get(self._key(key))
             if data:
-                return pickle.loads(data)
+                return json.loads(data.decode("utf-8"))
             return None
         except Exception as e:
             logger.debug(f"Cache get error: {e}")
@@ -158,7 +158,7 @@ class RedisCache(CacheBackend):
             return False
         
         try:
-            data = pickle.dumps(value)
+            data = json.dumps(value, default=lambda item: item.to_dict()).encode("utf-8")
             if ttl:
                 self._redis.setex(self._key(key), ttl, data)
             else:
@@ -235,6 +235,7 @@ class RAGCache:
         self.embedding_ttl = 86400  # 24 hours
         self.search_ttl = 3600  # 1 hour
         self.response_ttl = 1800  # 30 minutes
+        self.index_version = "0"
     
     def _hash_key(self, *args) -> str:
         """Generate cache key from arguments."""
@@ -253,12 +254,12 @@ class RAGCache:
     
     def get_search_results(self, query: str, top_k: int) -> Optional[Any]:
         """Get cached search results."""
-        key = f"search:{self._hash_key(query, top_k)}"
+        key = f"search:{self._hash_key(query, top_k, self.index_version)}"
         return self.backend.get(key)
     
     def set_search_results(self, query: str, top_k: int, results: Any) -> bool:
         """Cache search results."""
-        key = f"search:{self._hash_key(query, top_k)}"
+        key = f"search:{self._hash_key(query, top_k, self.index_version)}"
         return self.backend.set(key, results, self.search_ttl)
     
     def get_response(self, query: str, context_hash: str) -> Optional[str]:
@@ -273,6 +274,7 @@ class RAGCache:
     
     def invalidate_all(self) -> bool:
         """Invalidate all cached data."""
+        self.index_version = self._hash_key(self.index_version, time.time())
         return self.backend.clear()
 
 

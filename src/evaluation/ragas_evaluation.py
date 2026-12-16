@@ -32,7 +32,7 @@ def evaluate_ragas(samples: List[Dict], pipeline=None) -> Dict[str, float]:
                              "contexts": [c.text_snippet for c in response.citations],
                              "ground_truth": item["ground_truth"]})
             result = evaluate(Dataset.from_list(rows), metrics=[context_precision, context_recall, faithfulness])
-            return {"context_precision": float(result["context_precision"]), "context_recall": float(result["context_recall"]), "faithfulness": float(result["faithfulness"])}
+            return {"evaluation_type": "official_ragas", "context_precision": float(result["context_precision"]), "context_recall": float(result["context_recall"]), "faithfulness": float(result["faithfulness"])}
         except (ImportError, KeyError, TypeError):
             pass
     scores = {"context_precision": [], "context_recall": [], "faithfulness": []}
