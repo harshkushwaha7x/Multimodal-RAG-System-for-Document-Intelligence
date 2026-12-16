@@ -41,6 +41,15 @@ A production-grade Retrieval-Augmented Generation (RAG) system for intelligent d
 - Rate limiting per user
 - Real-time response streaming
 - RAGAS-style evaluation metrics
+- LangGraph agentic routing between document retrieval and web search
+- LangSmith tracing and latency instrumentation
+- Production `/metrics` endpoint and concurrent load testing
+
+### Evaluation and Benchmarking
+- Versioned RAGAS evaluation dataset in `data/evaluation/ragas_dataset.json`
+- Context Precision, Context Recall, and Faithfulness reporting
+- FAISS/dense, BM25, hybrid, and reranked retrieval comparison
+- Recall@K, MRR@K, mean latency, and P95 latency measurements
 
 ### Interfaces
 - Gradio web interface
@@ -129,6 +138,11 @@ python -m src.api.server
 
 API documentation available at `http://localhost:8000/docs`
 
+Additional production endpoints:
+
+- `POST /query/agentic` — route a question through the agentic workflow
+- `GET /metrics` — request count and P50/P95/max latency
+
 ## API Reference
 
 | Endpoint | Method | Description |
@@ -154,7 +168,28 @@ API documentation available at `http://localhost:8000/docs`
 pytest tests/ -v
 ```
 
-All 15 tests should pass.
+The repository includes unit tests for chunking, FAISS storage, retrieval, the
+RAG pipeline, and reranking. Run them in an activated environment with the
+dependencies from `requirements.txt` installed.
+
+### Verification status (2026-12-16)
+
+- `git diff --check`: **PASS**
+- Dependency-free source compilation: **BLOCKED** in this workspace because
+  the available Miniconda interpreter exits with Windows status `-1073741790`
+  before running Python, and the checked-in `venv` points to a missing Python
+  3.12 executable.
+- `pytest tests -q`: **NOT RUN** because `pytest` is not available outside the
+  broken virtual environment.
+
+To reproduce the full test result in a healthy environment:
+
+```bash
+python -m venv .venv
+source .venv/bin/activate       # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+pytest tests -v
+```
 
 ## Deployment
 
@@ -195,6 +230,16 @@ Response with Citations
 | Retrieval Method | Hybrid RRF |
 | Reranking Improvement | +15% precision |
 | GPU Memory Usage | ~5 GB |
+
+For a measured concurrency run against the deployed API:
+
+```bash
+python scripts/load_test.py --requests 100 --concurrency 10
+```
+
+This reports successful requests, errors, mean latency, P50 latency, and P95
+latency. The values are environment- and model-dependent and should be
+generated after deployment rather than treated as fixed project constants.
 
 ## License
 
